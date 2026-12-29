@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Norm Mapa</title>
+<style>
+:root{color-scheme:dark;--bg:#111518;--panel:#1a2024;--line:#2c353a;--ink:#e4e8e3;--dim:#93a09a;--acc:#e8c547;--en:#ff5248;--fr:#4da3ff;--ok:#7bd88f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 410px;grid-template-rows:100vh;overflow:hidden}
+body.wide{grid-template-columns:minmax(0,1fr) 0}body.wide aside{display:none}
+#bSide{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:5;width:24px;height:72px;min-height:0;padding:0;border-radius:8px 0 0 8px;border-right:0;font-size:22px;line-height:1;background:#1a2024e6;opacity:.75}#bSide:hover,#bSide:focus-visible{opacity:1}
+#hello{position:fixed;inset:0;z-index:50;background:#000a;display:grid;place-items:center;padding:16px;overflow:auto}#hello[hidden]{display:none}
+#helloForm{position:relative;width:min(480px,100%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px;font-size:15.5px}
+#helloForm h1{margin:0 0 10px;font-size:24px;color:var(--acc)}#helloForm p{margin:0 0 12px}#helloForm label{display:block;font-weight:600;margin-bottom:4px}#helloForm small{display:block;color:var(--dim);font-size:13.5px;margin:6px 0 16px}
+#bHelloX{position:absolute;right:24px;top:24px;width:36px;height:36px;padding:0;display:grid;place-items:center}#bHelloX svg{display:block}
+input[type=text]{width:100%;min-height:36px;padding:6px 10px;border-radius:6px;border:1px solid #3a454b;background:#14191c;color:var(--ink);font:inherit}
+#stage{position:relative;background:#06090a}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .2s}#stage.flash #view{opacity:.18}
+#sky{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.part{position:relative}.part h3{margin-bottom:2px}.part h3 label{cursor:pointer}.part h3 input[type=checkbox]{width:18px;height:18px;margin:0 0 0 10px!important;vertical-align:-3px}.part>small{display:block}
+.warn{display:inline-block;width:17px;height:17px;margin-left:9px;vertical-align:2px;cursor:help;border-radius:50%;background:#a8504a;outline-offset:2px}
+.warn::before{content:"!";display:block;color:#f6e9e7;font:800 13px/17px Segoe UI,sans-serif;text-align:center}
+.warn:hover,.warn:focus{background:#bd5d56}
+.bubble{visibility:hidden;opacity:0;transition:opacity .15s;position:absolute;z-index:20;left:0;right:0;top:30px;padding:10px 12px;border-radius:8px;background:#2a1f1f;border:1px solid #a8504a;color:#eadfdd;font:400 13px/1.45 Segoe UI,sans-serif;letter-spacing:0;text-transform:none;box-shadow:0 6px 18px #000a;pointer-events:none}
+.warn:hover+.bubble,.warn:focus+.bubble{visibility:visible;opacity:1}
+#left{position:absolute;left:10px;top:10px;right:10px;bottom:58px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
+#hud{background:#000b;padding:6px 10px;border-radius:6px;font-size:13px;max-width:70%;flex:none}
+#munBar{display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 240px);flex:none;pointer-events:auto}#munBar[hidden]{display:none}
+#munBar button{background:#232b30e6}#munBar button[aria-pressed=true]{background:#2c353a;color:var(--c);border-color:var(--c)}
+/* one small window for each munition on its way; a second column starts when the first one is full */
+#drops{flex:1;width:100%;display:flex;flex-flow:column wrap;align-content:flex-start;gap:6px;overflow:hidden}
+.drp{cursor:pointer;outline:2px solid transparent;outline-offset:-2px;pointer-events:auto;width:226px;background:#000b;border-radius:6px;border-left:3px solid var(--c);padding:5px 9px 7px;font-size:13px;line-height:1.4;transition:opacity .6s}
+.drp:hover,.drp.lit{outline-color:var(--c)}
+.drp div{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}.drp b{color:var(--c)}.drp .to{overflow:hidden;text-overflow:ellipsis}.drp .dim{font-size:13px;flex:none}
+.drp i{display:block;height:4px;margin-top:4px;border-radius:2px;background:#39444a;overflow:hidden}.drp i::before{content:"";display:block;height:100%;width:var(--p);background:var(--c)}
+.drp .top{align-items:center;gap:2px}.drp .top span{margin-left:auto;padding-right:4px}
+.drp button,#bDrops{pointer-events:auto;min-height:24px;height:24px;border:0;background:none;color:var(--dim);font-size:15px;line-height:1}.drp button{width:24px;padding:0;flex:none}.drp button:hover,#bDrops:hover{background:#39444a;color:var(--ink)}
+.drp.min{padding-bottom:5px}.drp.min div:not(.top),.drp.min i{display:none}
+#bDrops{flex:none;background:#000b;padding:0 10px;font-size:13px;margin-bottom:-2px}#bDrops[hidden],#drops[hidden]{display:none}
+.drp.bad .top span{color:#ff6a60}.drp.bad i::before{background:#ff4d42}.drp.end{opacity:.65}
+#hud b{color:var(--acc)}
+#fuel{position:absolute;right:10px;top:10px;background:#000b;padding:6px 10px;border-radius:6px;font-size:13px;line-height:1.5;pointer-events:none;max-width:60%}
+#fuel[hidden]{display:none}
+#fuel b{color:var(--acc)}
+#update{border:1px solid #6b5d22;background:#2a2715;border-radius:8px;padding:10px;font-size:14.5px;line-height:1.45}#update[hidden]{display:none}#update a{color:var(--acc);font-weight:600}#update button{display:block;margin-top:8px}
+aside{font-size:15.5px;overflow-y:auto;border-left:1px solid var(--line);background:var(--panel);padding:10px 12px 40px;display:flex;flex-direction:column;gap:12px}
+section{border:1px solid var(--line);border-radius:8px;padding:10px}
+section h2{margin:0 0 8px;font-size:18px;font-weight:700;color:var(--dim);letter-spacing:.02em}
+aside h2 label{cursor:pointer}aside h2 input[type=checkbox]{width:19px;height:19px;margin:0 0 0 12px;vertical-align:-3px}
+section:has(>.drop) h2,section:has(#kOffline) h2,section:has(#kUpd) h2{margin-bottom:2px}section>small{display:block}
+/* .drop slides out from under the title while the switch before it is on */
+.drop{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}.drop>div{overflow:hidden;min-height:0;visibility:hidden;opacity:0;transform:translateY(-14px);transition:transform .28s ease,opacity .22s ease,visibility 0s .28s}
+.drop label{display:block;padding:10px 2px 2px}.drop select,.drop button{margin-top:4px}.drop button[data-wait]{border-color:var(--acc);color:var(--acc)}.drop small{display:block;margin-top:6px}.keyrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 2px 0}.keyrow button{margin:0;min-width:120px}
+section:has(>h2 input:checked)>.drop,.part:has(>h3 input:checked)>.drop{grid-template-rows:1fr}section:has(>h2 input:checked)>.drop>div,.part:has(>h3 input:checked)>.drop>div{visibility:visible;opacity:1;transform:none;transition:transform .28s ease,opacity .28s ease,visibility 0s}
+@media (prefers-reduced-motion:reduce){.drop,.drop>div{transition:none!important}}
+section h3{margin:14px 0 4px;font-size:16.5px;font-weight:600;color:var(--dim)}
+.tight{gap:0 6px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button,select{font:600 13px "Segoe UI",system-ui,sans-serif;min-height:34px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:#232b30;color:var(--ink);cursor:pointer}
+button:hover{border-color:#4a565d}
+button[aria-pressed=true]{background:#3a3220;border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+select{width:100%}
+label.ck{display:flex;align-items:center;gap:8px;min-height:26px;cursor:pointer}
+label.ck input{width:16px;height:16px;accent-color:var(--acc)}
+.sw{width:11px;height:11px;border-radius:50%;flex:none}
+small,.dim{color:var(--dim);font-size:12px}
+aside small,aside .dim{font-size:13.5px}
+aside button,aside select{font-size:14.5px;min-height:36px}
+aside label.ck{min-height:28px}
+aside label.ck input{width:17px;height:17px;flex:none}
+.sub{padding-left:22px}.grid2.sub{grid-template-columns:auto auto;justify-content:space-between}.sub label:has(input:disabled){opacity:.45}
+canvas[data-key],canvas[data-zone],canvas[data-site]{flex:none;margin-left:-2px}
+details{margin-top:8px}summary{font-size:18px;font-weight:700;line-height:28px;padding:7px 12px;margin-bottom:4px;cursor:pointer;border-radius:6px;background:#20282c}summary:hover{background:#2a343a}
+aside summary input[type=checkbox]{width:19px;height:19px;margin:0 0 0 12px;vertical-align:-3px}
+summary.ally{color:#6f9bff}summary.enemy{color:#ff7a70}
+/* round switches: they look like radio buttons, but each one goes on and off by itself */
+aside input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0 2px;border:2px solid #7d8a86;border-radius:50%;background:#14191c;cursor:pointer}
+aside input[type=checkbox]:checked{border-color:var(--acc);background:radial-gradient(circle,var(--acc) 0 48%,#14191c 54%)}
+aside input[type=checkbox]:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+#liveBar{position:absolute;left:10px;bottom:10px;display:flex;gap:6px}
+#liveBar[hidden],#liveBar [hidden]{display:none}
+#bTeam{color:#fff}#bTeam.red{background:#a8322b;border-color:#d8544b}#bTeam.blue{background:#235fa8;border-color:#4d8fe0}
+.langs{position:relative}.langs svg{width:30px;height:20px;border-radius:2px;flex:none;display:block}
+.langs button{display:flex;align-items:center;gap:10px;width:100%;text-align:left}.langs button span{flex:1}.langs button i{font-style:normal;color:var(--dim)}
+.langs ul{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;max-height:min(70vh,640px);overflow-y:auto;background:#14191c;border:1px solid #3a454b;border-radius:8px;box-shadow:0 8px 24px #000a}.langs ul[hidden]{display:none}
+.langs ul li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:5px;cursor:pointer;outline:none}.langs ul li:hover,.langs ul li:focus{background:#2a3439}.langs ul li[aria-selected=true]{color:var(--acc);font-weight:600}
+#hello .langs{margin:0 48px 18px 0}#bLang2{height:36px}#hello .langs ul{max-height:min(50vh,360px)}
+#bSwap{padding-left:4px;padding-right:4px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="view"></canvas>
+  <canvas id="sky"></canvas>
+  <div id="left">
+    <div id="munBar" role="group" aria-label="Munition" hidden><button data-mun="reachA">JSOW</button><button data-mun="reachB">GBU-39</button><button data-mun="reachC">GBU-53</button><button data-mun="r90">Kh-69</button><button data-mun="gb6a">GB6A</button></div>
+    <div id="hud">Starting…</div>
+    <button id="bDrops" aria-controls="drops" hidden></button>
+    <div id="drops"></div>
+  </div>
+  <div id="fuel" hidden></div>
+  <div id="liveBar" hidden><button id="bFollow">Follow me</button><button id="bWhole">Whole map</button></div>
+  <button id="bSide"></button>
+</div>
+<aside>
+  <div id="langs" class="langs"><button id="bLang" aria-haspopup="listbox" aria-expanded="false" aria-controls="langList"></button><ul id="langList" role="listbox" aria-label="Language" hidden></ul></div>
+  <div id="update" role="status" hidden><span id="updateText"></span> <a id="updateLink" target="_blank" rel="noopener noreferrer">See what is new and download</a><button id="bUpdHide">Hide</button></div>
+  <section>
+    <h2><label for="kOffline">Offline map</label><input type="checkbox" id="kOffline" aria-describedby="offlineWhat"></h2>
+    <small id="offlineWhat">Look at any map without a match. A running match takes over by itself.</small>
+  </section>
+
+  <section>
+    <h2>Mission</h2>
+    <select id="selMap" aria-label="Map"></select>
+    <div class="row" style="margin-top:6px">
+      <button id="bDetect">Detect map from game</button>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <button id="bSwap" aria-pressed="false">Sides: standard</button>
+      <button id="bTeam" class="red">Redfor</button>
+    </div>
+    <select id="selEra" style="margin-top:8px" aria-label="BR bracket"></select>
+    <small id="srcInfo" style="display:block;margin-top:6px"></small>
+  </section>
+
+  <section>
+    <h2><label for="kFocus">Focus mode</label><input type="checkbox" id="kFocus" aria-describedby="focusWhat"></h2>
+    <small id="focusWhat">Zoom onto my point of interest</small>
+    <div class="drop"><div>
+    <label>Go back after: <span id="vFocus">15 s</span><input type="range" id="rFocus" min="5" max="30" step="1" value="15" style="width:100%"></label>
+    </div></div>
+  </section>
+
+  <section>
+    <h2>Units from the game</h2>
+    <details data-fold="ally">
+    <summary class="ally">Ally<input type="checkbox" data-side="ally" aria-label="Show ally units" title="Show ally units" checked></summary>
+    <div class="grid2 tight sub">
+    <label class="ck"><input type="checkbox" data-unit="ally.air"><canvas data-key="ally.air" width="22" height="22"></canvas>Aircraft</label>
+    <label class="ck"><input type="checkbox" data-unit="ally.ship"><canvas data-key="ally.ship" width="22" height="22"></canvas>Ships</label>
+    <label class="ck"><input type="checkbox" data-unit="ally.ad"><canvas data-key="ally.ad" width="22" height="22"></canvas>Air defence</label>
+    <label class="ck"><input type="checkbox" data-unit="ally.airfield"><canvas data-key="ally.airfield" width="22" height="22"></canvas>Airfields</label>
+    <label class="ck" style="grid-column:1/-1"><input type="checkbox" data-unit="ally.ground"><canvas data-key="ally.ground" width="22" height="22"></canvas>Ground units</label>
+    </div>
+    </details>
+    <details data-fold="enemy">
+    <summary class="enemy">Enemy<input type="checkbox" data-side="enemy" aria-label="Show enemy units" title="Show enemy units" checked></summary>
+    <div class="grid2 tight sub">
+    <label class="ck"><input type="checkbox" data-unit="enemy.air"><canvas data-key="enemy.air" width="22" height="22"></canvas>Aircraft</label>
+    <label class="ck"><input type="checkbox" data-unit="enemy.ship"><canvas data-key="enemy.ship" width="22" height="22"></canvas>Ships</label>
+    <label class="ck"><input type="checkbox" data-unit="enemy.ad"><canvas data-key="enemy.ad" width="22" height="22"></canvas>Air defence</label>
+    <label class="ck"><input type="checkbox" data-unit="enemy.airfield"><canvas data-key="enemy.airfield" width="22" height="22"></canvas>Airfields</label>
+    <label class="ck" style="grid-column:1/-1"><input type="checkbox" data-unit="enemy.ground"><canvas data-key="enemy.ground" width="22" height="22"></canvas>Ground units</label>
+    </div>
+    </details>
+    <details data-fold="all">
+    <summary>Display all units<input type="checkbox" data-all="on" aria-label="Show all units, spotted or not" title="Show all units, spotted or not"></summary>
+    <div class="sub">
+    <label class="ck"><input type="checkbox" data-all="strong">Strongholds</label>
+    <label class="ck"><input type="checkbox" data-all="depot">Depots, ammo and fuel storage</label>
+    <label class="ck"><input type="checkbox" data-all="spaa">SPAA protecting depots and storage</label>
+    <label class="ck"><input type="checkbox" data-all="ship">Ships (patrol routes)</label>
+    <label class="ck"><input type="checkbox" data-all="launch">Rocket and missile launchers (≈ area)</label>
+    </div>
+    </details>
+  </section>
+
+  <section>
+    <h2>Air Defence</h2>
+    <label class="ck"><input type="checkbox" id="kLr" checked><canvas data-site="lr_sam" width="22" height="22"></canvas>Long-range SAM</label>
+    <label class="ck"><input type="checkbox" id="kSr" checked><canvas data-site="sr_sam" width="22" height="22"></canvas>Short-range SAM</label>
+    <label class="ck"><input type="checkbox" id="kEws" checked><canvas data-site="ews" width="22" height="22"></canvas>Early-warning radar</label>
+    <label class="ck"><input type="checkbox" id="kAa" checked><canvas data-site="aa" width="22" height="22"></canvas>Short-range AA</label>
+    <label class="ck"><input type="checkbox" id="kAaRng">AA engagement rings</label>
+    <label class="ck"><input type="checkbox" id="kFr"><span class="sw" style="background:var(--fr)"></span>Friendly sites too</label>
+    <label class="ck"><input type="checkbox" id="kVeh" checked>Individual vehicles</label>
+    <label style="display:block;margin:4px 0 8px">Vehicle icon size: <span id="vIcon">100%</span><input type="range" id="rIcon" min="50" max="250" step="10" value="100" style="width:100%"></label>
+    <label class="ck"><input type="checkbox" id="kRng">SAM engagement rings</label>
+    <label class="ck"><input type="checkbox" id="kDet">Radar detection rings</label>
+    <label class="ck"><input type="checkbox" id="kLbl" checked>Labels</label>
+    <label class="ck"><input type="checkbox" id="kMe" checked>My position</label>
+    <label class="ck"><input type="checkbox" id="kPoi" checked>My point of interest</label>
+  </section>
+
+  <section>
+    <h2>Measuring</h2>
+    <h3 style="margin-top:0">SAM sites</h3>
+    <label class="ck"><input type="checkbox" data-sb="dist">Distance to every SAM site</label>
+    <label class="ck"><input type="checkbox" data-sb="line">Line of sight to chosen target</label>
+    <small id="siteNote" style="display:block;margin-bottom:4px"></small>
+    <button id="bSites" hidden>Clear chosen sites</button>
+    <small id="offNote" style="display:block;margin-bottom:4px"></small>
+    <button id="bOff" hidden>Enable all SAM sites again</button>
+    <div class="part">
+    <h3>Safe launch range<span class="warn" tabindex="0" role="img" aria-label="Warning" aria-describedby="rangeWarn"></span><span class="bubble" id="rangeWarn" role="tooltip">Distance beyond which enemy Air Defence starts ignoring munitions</span></h3>
+    </div>
+    <label class="ck"><input type="checkbox" data-sb="r60"><span class="sw" style="background:#6fe3ff"></span>JSOW (60 km)</label>
+    <div class="sub">
+    <label class="ck"><input type="checkbox" data-sb="reachA"><span class="sw" style="background:#6fe3ff"></span>Live weapon reach estimate</label>
+    </div>
+    <label class="ck"><input type="checkbox" data-sb="r65"><span class="sw" style="background:#9dff8a"></span>SDB (65 km)</label>
+    <div class="sub">
+    <label class="ck"><input type="checkbox" data-sb="reachB"><span class="sw" style="background:#9dff8a"></span>Live weapon reach estimate, GBU-39</label>
+    <label class="ck"><input type="checkbox" data-sb="reachC"><span class="sw" style="background:#d3a6ff"></span>Live weapon reach estimate, GBU-53</label>
+    </div>
+    <label class="ck"><input type="checkbox" data-sb="r90"><span class="sw" style="background:#ffb35c"></span>Kh-69/GB6A (90 km)</label>
+    <div class="sub">
+    <label class="ck"><input type="checkbox" data-sb="zone"><canvas data-zone="stripes" width="22" height="22"></canvas>Absolute safe launch zone</label>
+    <label class="ck"><input type="checkbox" data-sb="z101"><canvas data-zone="ring" width="22" height="22"></canvas>Extended safe range</label>
+    </div>
+    <small id="flightNote" style="display:block"></small>
+    <h3>Launch cue</h3>
+    <label class="ck"><input type="checkbox" data-sb="cue">Cue 4 km before the ring distance</label>
+    <div class="sub">
+    <label class="ck"><input type="checkbox" data-sb="cueSnd">Sound</label>
+    <select id="selBeep" aria-label="Which voice gives the launch cue" style="margin-bottom:6px"><option value="voice-f">Voice 1: higher, urgent</option><option value="voice-k">Voice 2: deeper, intercom</option></select>
+    <label style="display:block;margin:4px 0 8px">Volume: <span id="vLoud">100%</span><input type="range" id="rLoud" min="10" max="100" step="5" value="100" style="width:100%"></label>
+    <button id="bBeep">Test the sound</button>
+    <div id="sndNote" hidden><small>Click anywhere on this page once, or your browser keeps it silent.</small></div>
+    </div>
+    <div class="part">
+    <h3><label for="kTrack">Munition tracker</label><input type="checkbox" id="kTrack" aria-describedby="trackWhat"><span class="warn" tabindex="0" role="img" aria-label="Warning" aria-describedby="trackWarn"></span><span class="bubble" id="trackWarn" role="tooltip">This is only an estimate. Norm Mapa cannot see your munition in the game: it works out the flight from your launch key, position, speed, height and the chosen target. Complex launches are not supported, for example sharp manoeuvres during the launch, changing the target in flight or steering by hand. The real munition may be somewhere else, miss or be shot down.</span></h3>
+    <small id="trackWhat">Estimated position of a bomb or missile you launched at a chosen target</small>
+    <div class="drop"><div>
+    <label>Munition<select id="selMun"><option value="reachA">JSOW</option><option value="reachB">GBU-39</option><option value="reachC">GBU-53</option><option value="r90">Kh-69</option><option value="gb6a">GB6A</option></select></label>
+    <div class="keyrow"><span>Launch key:</span><button id="bKey"></button></div>
+    <small id="trackNote"></small>
+    <button id="bShots" hidden>Clear munitions</button>
+    </div></div>
+    </div>
+    <h3>Threats</h3>
+    <label class="ck"><input type="checkbox" data-sb="heat"><span class="sw" style="border-radius:3px;background:repeating-linear-gradient(45deg,#ff2a1f 0 3px,#5a1512 3px 6px)"></span>Threat heat map</label>
+    <div class="sub">
+    <label class="ck"><input type="checkbox" data-sb="heatN">Aircraft that scored the kills</label>
+    <label style="display:block;margin:4px 0 8px">Losses count for: <span id="vHeat">5 min</span><input type="range" id="rHeat" min="1" max="10" step="1" value="5" style="width:100%"></label>
+    </div>
+    <label class="ck"><input type="checkbox" data-sb="near">Show nearest threat</label>
+    <div class="sub">
+    <select id="selNear" aria-label="How many of the nearest air targets to show"><option value="1">Nearest target only</option><option value="2">2 nearest targets</option><option value="3">3 nearest targets</option><option value="4">4 nearest targets</option></select>
+    <label style="display:block;margin:8px 0 4px" for="selNearCol">Highlight colour</label>
+    <select id="selNearCol"><option value="white">White</option><option value="green">Green</option><option value="yellow">Yellow</option><option value="red">Red</option><option value="purple">Purple</option><option value="cyan">Cyan</option><option value="orange">Orange</option></select>
+    </div>
+    <h3>Fuel</h3>
+    <label class="ck"><input type="checkbox" id="kFuel" checked>Fuel to get home</label>
+    <div class="sub">
+    <label class="ck"><input type="checkbox" id="kHome" checked>Line to the nearest airfield on low fuel</label>
+    </div>
+  </section>
+
+  <section>
+    <h2><label for="kAdv">Automatic target management</label><input type="checkbox" id="kAdv" aria-describedby="advWhat"></h2>
+    <small id="advWhat">Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.</small>
+    <small id="advNote" role="status" style="display:block;margin:6px 0 8px;white-space:pre-line"></small>
+    <label class="ck"><input type="checkbox" id="kLetGo">Unselect targets 20 s after a launch</label>
+  </section>
+
+  <section>
+    <h2><label for="kUpd">Check for updates</label><input type="checkbox" id="kUpd" aria-describedby="updWhat"></h2>
+    <small id="updWhat">Every time you open it, Norm Mapa asks GitHub for the newest version number. It only tells you, nothing is installed.</small>
+    <div class="row" style="margin-top:8px"><button id="bUpd">Check now</button> <small id="updNote" role="status"></small></div>
+  </section>
+
+  <small>Version 1.01. Maps: War Thunder game files, © Gaijin Entertainment. Positions: War Thunder Datamine (gszabi99). Inspired by the Nuclear Thunder Interactive Map (majorlier).<br><b>Vibecoded by @myka_von_k</b></small>
+</aside>
+<div id="hello" role="dialog" aria-modal="true" aria-labelledby="helloT" hidden><form id="helloForm">
+  <button type="button" id="bHelloX" aria-label="Close" title="Close"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <div class="langs"><button type="button" id="bLang2" aria-haspopup="listbox" aria-expanded="false" aria-controls="langList2"></button><ul id="langList2" role="listbox" aria-label="Language" hidden></ul></div>
+  <h1 id="helloT">Welcome to Norm Mapa</h1>
+  <p>A tactical interactive map in real time for the Nuclear Escalation mode. It shows the positions of spotted targets and SAM sites, along with other useful features.</p>
+  <button id="bStart">Start</button>
+</form></div>
+<script src="js/lang.js?v=1.01"></script>
+<script src="js/flags.js?v=1.01"></script>
+<script src="js/app.js?v=1.01"></script>
+</body>
+</html>
