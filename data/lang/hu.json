@@ -120,7 +120,6 @@
   "Measuring": "Mérés",
   "SAM sites": "SAM-állások",
   "Distance to every SAM site": "Távolság minden SAM-állástól",
-  "Line of sight to chosen target": "Vonal a kiválasztott célhoz",
   "Clear chosen sites": "Kiválasztott célok törlése",
   "Enable all SAM sites again": "Minden SAM újra bekapcsolása",
   "Click a SAM site or another standing enemy target on the map to choose it, as many as you like.": "Kattints egy SAM-állásra vagy más álló ellenséges célra a kiválasztáshoz, annyira, amennyire akarsz.",
@@ -196,7 +195,7 @@
   "Ammo storage": "Lőszerraktár",
   "Fuel storage": "Üzemanyagraktár",
   "Ammo": "Lőszer",
-  "LAUNCH in {0}": "INDÍTÁS {0} múlva",
+  "LAUNCH TILL {0}": "INDÍTS, még {0}",
   "{0}: {1} in {2} · out of reach from here": "{0}: {1}, {2} múlva · innen nem ér el",
   "out of reach": "hatótávon kívül",
   "out of reach now": "most hatótávon kívül",
@@ -223,7 +222,17 @@
   "Expand": "Kinyitás",
   "Remove this munition, also from the map": "Lőszer eltávolítása, a térképről is",
   "Automatic target management": "Automatikus célpontkezelés",
-  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Kiszürkíti a SAM-állást vagy más célpontot, ha a lőszered odaért. Ez becslés, és a lőszerkövetés kell hozzá. Jobb kattintás egy szürke célpontra: visszaállítja."
+  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Kiszürkíti a SAM-állást vagy más célpontot, ha a lőszered odaért. Ez becslés, és a lőszerkövetés kell hozzá. Jobb kattintás egy szürke célpontra: visszaállítja.",
+  "Optimal launch point": "Optimális indítási pont",
+  "Launch point": "Indítási pont",
+  "Launch possible from here": "Innen indítható",
+  "No launch point on this map": "Nincs indítási pont ezen a térképen",
+  "Line of sight to chosen target": "Vonal a kiválasztott célhoz",
+  "Presets": "Előbeállítások",
+  "Default": "Alapértelmezett",
+  "SAM Hunt": "SAM-vadászat",
+  "No munition is chosen, so the launch key does nothing.": "Nincs lőszer kiválasztva, ezért az indítógomb nem csinál semmit.",
+  "Default: your own visibility settings, as you leave them. SAM Hunt: only SAM sites and early-warning radars.": "Alapértelmezett: a saját megjelenítési beállításaid, ahogy hagytad őket. SAM-vadászat: csak SAM-állások és korai előrejelző radarok."
  },
  "names": [
   [

@@ -121,7 +121,6 @@
   "Measuring": "測量",
   "SAM sites": "防空陣地",
   "Distance to every SAM site": "到每個防空陣地的距離",
-  "Line of sight to chosen target": "到所選目標的連線",
   "Clear chosen sites": "清除所選目標",
   "Enable all SAM sites again": "重新啟用所有防空陣地",
   "Click a SAM site or another standing enemy target on the map to choose it, as many as you like.": "點擊地圖上的防空陣地或其他靜止敵方目標進行選擇，數量不限。",
@@ -197,7 +196,7 @@
   "Ammo storage": "彈藥庫",
   "Fuel storage": "油庫",
   "Ammo": "彈藥",
-  "LAUNCH in {0}": "{0} 後發射",
+  "LAUNCH TILL {0}": "發射，剩餘 {0}",
   "{0}: {1} in {2} · out of reach from here": "{0}：{1}，{2} 後 · 從此處打不到",
   "out of reach": "超出射程",
   "out of reach now": "目前超出射程",
@@ -224,7 +223,17 @@
   "Expand": "展開",
   "Remove this munition, also from the map": "移除此彈藥（同時從地圖移除）",
   "Automatic target management": "自動目標管理",
-  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "己方彈藥抵達後，防空飛彈陣地或其他目標會變灰。這是估算，需要開啟彈藥追蹤。右鍵點擊灰色目標可恢復。"
+  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "己方彈藥抵達後，防空飛彈陣地或其他目標會變灰。這是估算，需要開啟彈藥追蹤。右鍵點擊灰色目標可恢復。",
+  "Optimal launch point": "最佳發射點",
+  "Launch point": "發射點",
+  "Launch possible from here": "可從此處發射",
+  "No launch point on this map": "此地圖上沒有發射點",
+  "Line of sight to chosen target": "到所選目標的連線",
+  "Presets": "快速設定",
+  "Default": "預設",
+  "SAM Hunt": "獵殺防空飛彈",
+  "No munition is chosen, so the launch key does nothing.": "未選擇彈藥，因此發射鍵不會有任何作用。",
+  "Default: your own visibility settings, as you leave them. SAM Hunt: only SAM sites and early-warning radars.": "預設：您自己的顯示設定，保持您上次的狀態。獵殺防空飛彈：僅顯示防空飛彈陣地與預警雷達。"
  },
  "names": [
   [

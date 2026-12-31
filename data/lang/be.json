@@ -125,7 +125,6 @@
   "Measuring": "Вымярэнне",
   "SAM sites": "Пазіцыі ЗРК",
   "Distance to every SAM site": "Адлегласць да кожнага ЗРК",
-  "Line of sight to chosen target": "Лінія да выбранай цэлі",
   "Clear chosen sites": "Скінуць выбраныя",
   "Enable all SAM sites again": "Уключыць усе ЗРК зноў",
   "Click a SAM site or another standing enemy target on the map to choose it, as many as you like.": "Пстрыкніце ЗРК або іншую нерухомую цэль праціўніка на карце, каб выбраць яе. Можна выбраць некалькі.",
@@ -208,7 +207,7 @@
   "Ammo storage": "Склад боепрыпасаў",
   "Fuel storage": "Склад паліва",
   "Ammo": "Боепрыпасы",
-  "LAUNCH in {0}": "ПУСК праз {0}",
+  "LAUNCH TILL {0}": "ПУСК, засталося {0}",
   "{0}: {1} in {2} · out of reach from here": "{0}: {1} праз {2} · адсюль не даляціць",
   "out of reach": "не даляціць",
   "out of reach now": "зараз не даляціць",
@@ -235,7 +234,17 @@
   "Expand": "Разгарнуць",
   "Remove this munition, also from the map": "Выдаліць гэты боепрыпас, у тым ліку з карты",
   "Automatic target management": "Аўтаматычнае кіраванне цэлямі",
-  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Зацямняе ЗРК або іншую цэль, калі да яе дайшоў ваш боепрыпас. Гэта ацэнка, для яе патрэбна сачэнне за боепрыпасам. Пстрыкніце па зацемненай цэлі правай кнопкай, каб вярнуць яе."
+  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Зацямняе ЗРК або іншую цэль, калі да яе дайшоў ваш боепрыпас. Гэта ацэнка, для яе патрэбна сачэнне за боепрыпасам. Пстрыкніце па зацемненай цэлі правай кнопкай, каб вярнуць яе.",
+  "Optimal launch point": "Аптымальная кропка пуску",
+  "Launch point": "Кропка пуску",
+  "Launch possible from here": "Пуск магчымы адсюль",
+  "No launch point on this map": "На гэтай карце няма кропкі пуску",
+  "Line of sight to chosen target": "Лінія да выбранай цэлі",
+  "Presets": "Прэсеты",
+  "Default": "Тыповы",
+  "SAM Hunt": "Паляванне на ЗРК",
+  "No munition is chosen, so the launch key does nothing.": "Боепрыпас не выбраны, таму клавіша пуску нічога не робіць.",
+  "Default: your own visibility settings, as you leave them. SAM Hunt: only SAM sites and early-warning radars.": "Тыповы: вашы налады адлюстравання, якімі вы іх пакінулі. Паляванне на ЗРК: толькі пазіцыі ЗРК і РЛС далёкага выяўлення."
  },
  "names": [
   [

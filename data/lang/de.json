@@ -118,7 +118,6 @@
   "Measuring": "Messen",
   "SAM sites": "SAM-Stellungen",
   "Distance to every SAM site": "Entfernung zu jeder SAM-Stellung",
-  "Line of sight to chosen target": "Linie zum gewählten Ziel",
   "Clear chosen sites": "Gewählte Ziele löschen",
   "Enable all SAM sites again": "Alle SAM-Stellungen wieder aktivieren",
   "Click a SAM site or another standing enemy target on the map to choose it, as many as you like.": "Klicke auf eine SAM-Stellung oder ein anderes stehendes Gegnerziel, um es zu wählen, so viele du willst.",
@@ -191,7 +190,7 @@
   "Ammo storage": "Munitionslager",
   "Fuel storage": "Treibstofflager",
   "Ammo": "Munition",
-  "LAUNCH in {0}": "ABSCHUSS in {0}",
+  "LAUNCH TILL {0}": "ABSCHUSS, noch {0}",
   "{0}: {1} in {2} · out of reach from here": "{0}: {1} in {2} · von hier außer Reichweite",
   "out of reach": "außer Reichweite",
   "out of reach now": "derzeit außer Reichweite",
@@ -218,7 +217,17 @@
   "Expand": "Ausklappen",
   "Remove this munition, also from the map": "Diese Waffe entfernen, auch von der Karte",
   "Automatic target management": "Automatische Zielverwaltung",
-  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Graut eine SAM-Stellung oder ein anderes Ziel aus, sobald deine Waffe angekommen ist. Das ist eine Schätzung und braucht die Waffenverfolgung. Rechtsklick auf ein graues Ziel holt es zurück."
+  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Graut eine SAM-Stellung oder ein anderes Ziel aus, sobald deine Waffe angekommen ist. Das ist eine Schätzung und braucht die Waffenverfolgung. Rechtsklick auf ein graues Ziel holt es zurück.",
+  "Optimal launch point": "Optimaler Abschusspunkt",
+  "Launch point": "Abschusspunkt",
+  "Launch possible from here": "Abschuss von hier möglich",
+  "No launch point on this map": "Kein Abschusspunkt auf dieser Karte",
+  "Line of sight to chosen target": "Linie zum gewählten Ziel",
+  "Presets": "Voreinstellungen",
+  "Default": "Standard",
+  "SAM Hunt": "SAM-Jagd",
+  "No munition is chosen, so the launch key does nothing.": "Keine Munition gewählt, daher bewirkt die Abschusstaste nichts.",
+  "Default: your own visibility settings, as you leave them. SAM Hunt: only SAM sites and early-warning radars.": "Standard: deine eigenen Anzeige-Einstellungen, wie du sie zuletzt hattest. SAM-Jagd: nur SAM-Stellungen und Frühwarnradare."
  },
  "names": [
   [

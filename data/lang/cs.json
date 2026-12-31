@@ -120,7 +120,6 @@
   "Measuring": "Měření",
   "SAM sites": "Postavení SAM",
   "Distance to every SAM site": "Vzdálenost ke každému SAM",
-  "Line of sight to chosen target": "Čára k vybranému cíli",
   "Clear chosen sites": "Zrušit vybrané cíle",
   "Enable all SAM sites again": "Znovu zapnout všechny SAM",
   "Click a SAM site or another standing enemy target on the map to choose it, as many as you like.": "Klikněte na SAM nebo jiný stojící nepřátelský cíl a vyberte ho, kolik chcete.",
@@ -196,7 +195,7 @@
   "Ammo storage": "Sklad munice",
   "Fuel storage": "Sklad paliva",
   "Ammo": "Munice",
-  "LAUNCH in {0}": "ODPAL za {0}",
+  "LAUNCH TILL {0}": "ODPAL, zbývá {0}",
   "{0}: {1} in {2} · out of reach from here": "{0}: {1} za {2} · odsud mimo dosah",
   "out of reach": "mimo dosah",
   "out of reach now": "nyní mimo dosah",
@@ -223,7 +222,17 @@
   "Expand": "Rozbalit",
   "Remove this munition, also from the map": "Odebrat tuto munici, i z mapy",
   "Automatic target management": "Automatická správa cílů",
-  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Zešedne postavení SAM nebo jiný cíl, když na něj dopadla vaše munice. Je to odhad a vyžaduje sledování munice. Kliknutím pravým tlačítkem na šedý cíl ho vrátíte."
+  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Zešedne postavení SAM nebo jiný cíl, když na něj dopadla vaše munice. Je to odhad a vyžaduje sledování munice. Kliknutím pravým tlačítkem na šedý cíl ho vrátíte.",
+  "Optimal launch point": "Optimální bod odpálení",
+  "Launch point": "Bod odpálení",
+  "Launch possible from here": "Odpálení možné odsud",
+  "No launch point on this map": "Na této mapě není bod odpálení",
+  "Line of sight to chosen target": "Čára k vybranému cíli",
+  "Presets": "Předvolby",
+  "Default": "Výchozí",
+  "SAM Hunt": "Lov na SAM",
+  "No munition is chosen, so the launch key does nothing.": "Není vybrána žádná munice, takže klávesa odpalu nic nedělá.",
+  "Default: your own visibility settings, as you leave them. SAM Hunt: only SAM sites and early-warning radars.": "Výchozí: vaše vlastní nastavení zobrazení, jak jste je nechali. Lov na SAM: jen postavení SAM a radary včasné výstrahy."
  },
  "names": [
   [

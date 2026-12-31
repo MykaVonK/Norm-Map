@@ -119,7 +119,6 @@
   "Measuring": "Pomiary",
   "SAM sites": "Stanowiska SAM",
   "Distance to every SAM site": "Odległość do każdego stanowiska SAM",
-  "Line of sight to chosen target": "Linia do wybranego celu",
   "Clear chosen sites": "Wyczyść wybrane cele",
   "Enable all SAM sites again": "Włącz ponownie wszystkie SAM",
   "Click a SAM site or another standing enemy target on the map to choose it, as many as you like.": "Kliknij stanowisko SAM lub inny nieruchomy cel wroga, aby go wybrać, ile chcesz.",
@@ -195,7 +194,7 @@
   "Ammo storage": "Skład amunicji",
   "Fuel storage": "Skład paliwa",
   "Ammo": "Amunicja",
-  "LAUNCH in {0}": "ODPAL za {0}",
+  "LAUNCH TILL {0}": "ODPAL, zostało {0}",
   "{0}: {1} in {2} · out of reach from here": "{0}: {1} za {2} · stąd poza zasięgiem",
   "out of reach": "poza zasięgiem",
   "out of reach now": "teraz poza zasięgiem",
@@ -222,7 +221,17 @@
   "Expand": "Rozwiń",
   "Remove this munition, also from the map": "Usuń tę amunicję, także z mapy",
   "Automatic target management": "Automatyczne zarządzanie celami",
-  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Wyszarza stanowisko SAM lub inny cel, gdy dotarła do niego twoja amunicja. To szacunek i wymaga śledzenia amunicji. Kliknij szary cel prawym przyciskiem, aby go przywrócić."
+  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Wyszarza stanowisko SAM lub inny cel, gdy dotarła do niego twoja amunicja. To szacunek i wymaga śledzenia amunicji. Kliknij szary cel prawym przyciskiem, aby go przywrócić.",
+  "Optimal launch point": "Optymalny punkt odpalenia",
+  "Launch point": "Punkt odpalenia",
+  "Launch possible from here": "Odpalenie możliwe stąd",
+  "No launch point on this map": "Brak punktu odpalenia na tej mapie",
+  "Line of sight to chosen target": "Linia do wybranego celu",
+  "Presets": "Ustawienia wstępne",
+  "Default": "Domyślne",
+  "SAM Hunt": "Polowanie na SAM",
+  "No munition is chosen, so the launch key does nothing.": "Nie wybrano amunicji, więc klawisz odpalenia nic nie robi.",
+  "Default: your own visibility settings, as you leave them. SAM Hunt: only SAM sites and early-warning radars.": "Domyślne: twoje własne ustawienia widoczności, tak jak je zostawiono. Polowanie na SAM: tylko stanowiska SAM i radary wczesnego ostrzegania."
  },
  "names": [
   [

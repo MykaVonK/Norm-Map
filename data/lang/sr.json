@@ -120,7 +120,6 @@
   "Measuring": "Merenje",
   "SAM sites": "SAM položaji",
   "Distance to every SAM site": "Daljina do svakog SAM položaja",
-  "Line of sight to chosen target": "Linija do izabranog cilja",
   "Clear chosen sites": "Obriši izabrane ciljeve",
   "Enable all SAM sites again": "Ponovo uključi sve SAM položaje",
   "Click a SAM site or another standing enemy target on the map to choose it, as many as you like.": "Kliknite na SAM položaj ili drugi nepokretni neprijateljski cilj da ga izaberete, koliko želite.",
@@ -196,7 +195,7 @@
   "Ammo storage": "Skladište municije",
   "Fuel storage": "Skladište goriva",
   "Ammo": "Municija",
-  "LAUNCH in {0}": "LANSIRAJ za {0}",
+  "LAUNCH TILL {0}": "LANSIRAJ, još {0}",
   "{0}: {1} in {2} · out of reach from here": "{0}: {1} za {2} · odavde van dometa",
   "out of reach": "van dometa",
   "out of reach now": "sada van dometa",
@@ -223,7 +222,17 @@
   "Expand": "Proširi",
   "Remove this munition, also from the map": "Ukloni ovu municiju, i sa mape",
   "Automatic target management": "Automatsko upravljanje metama",
-  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Zatamnjuje SAM položaj ili drugu metu kada vaša municija stigne. Ovo je procena i zahteva praćenje municije. Desni klik na sivu metu je vraća."
+  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Zatamnjuje SAM položaj ili drugu metu kada vaša municija stigne. Ovo je procena i zahteva praćenje municije. Desni klik na sivu metu je vraća.",
+  "Optimal launch point": "Optimalna tačka lansiranja",
+  "Launch point": "Tačka lansiranja",
+  "Launch possible from here": "Lansiranje moguće odavde",
+  "No launch point on this map": "Nema tačke lansiranja na ovoj mapi",
+  "Line of sight to chosen target": "Linija do izabranog cilja",
+  "Presets": "Unapred podešeno",
+  "Default": "Podrazumevano",
+  "SAM Hunt": "Lov na SAM",
+  "No munition is chosen, so the launch key does nothing.": "Nijedna municija nije izabrana, pa taster za lansiranje ne radi ništa.",
+  "Default: your own visibility settings, as you leave them. SAM Hunt: only SAM sites and early-warning radars.": "Podrazumevano: tvoja podešavanja prikaza, onako kako si ih ostavio. Lov na SAM: samo SAM položaji i radari za rano upozoravanje."
  },
  "names": [
   [

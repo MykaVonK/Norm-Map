@@ -130,6 +130,12 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   </section>
 
   <section>
+    <h2>Presets</h2>
+    <div class="grid2"><button data-preset="" aria-pressed="true" aria-describedby="presetWhat">Default</button><button data-preset="hunt" aria-pressed="false" aria-describedby="presetWhat">SAM Hunt</button></div>
+    <small id="presetWhat" style="display:block;margin-top:6px">Default: your own visibility settings, as you leave them. SAM Hunt: only SAM sites and early-warning radars.</small>
+  </section>
+
+  <section>
     <h2><label for="kFocus">Focus mode</label><input type="checkbox" id="kFocus" aria-describedby="focusWhat"></h2>
     <small id="focusWhat">Zoom onto my point of interest</small>
     <div class="drop"><div>
@@ -213,6 +219,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <div class="sub">
     <label class="ck"><input type="checkbox" data-sb="zone"><canvas data-zone="stripes" width="22" height="22"></canvas>Absolute safe launch zone</label>
     <label class="ck"><input type="checkbox" data-sb="z101"><canvas data-zone="ring" width="22" height="22"></canvas>Extended safe range</label>
+    <label class="ck"><input type="checkbox" data-sb="best"><canvas data-zone="point" width="22" height="22"></canvas>Optimal launch point</label>
     </div>
     <small id="flightNote" style="display:block"></small>
     <h3>Launch cue</h3>
@@ -228,7 +235,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <h3><label for="kTrack">Munition tracker</label><input type="checkbox" id="kTrack" aria-describedby="trackWhat"><span class="warn" tabindex="0" role="img" aria-label="Warning" aria-describedby="trackWarn"></span><span class="bubble" id="trackWarn" role="tooltip">This is only an estimate. Norm Mapa cannot see your munition in the game: it works out the flight from your launch key, position, speed, height and the chosen target. Complex launches are not supported, for example sharp manoeuvres during the launch, changing the target in flight or steering by hand. The real munition may be somewhere else, miss or be shot down.</span></h3>
     <small id="trackWhat">Estimated position of a bomb or missile you launched at a chosen target</small>
     <div class="drop"><div>
-    <label>Munition<select id="selMun"><option value="reachA">JSOW</option><option value="reachB">GBU-39</option><option value="reachC">GBU-53</option><option value="r90">Kh-69</option><option value="gb6a">GB6A</option></select></label>
+    <label>Munition<select id="selMun"><option value="">–</option><option value="reachA">JSOW</option><option value="reachB">GBU-39</option><option value="reachC">GBU-53</option><option value="r90">Kh-69</option><option value="gb6a">GB6A</option></select></label>
     <div class="keyrow"><span>Launch key:</span><button id="bKey"></button></div>
     <small id="trackNote"></small>
     <button id="bShots" hidden>Clear munitions</button>
@@ -266,7 +273,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <div class="row" style="margin-top:8px"><button id="bUpd">Check now</button> <small id="updNote" role="status"></small></div>
   </section>
 
-  <small>Version 1.01. Maps: War Thunder game files, © Gaijin Entertainment. Positions: War Thunder Datamine (gszabi99). Inspired by the Nuclear Thunder Interactive Map (majorlier).<br><b>Vibecoded by @myka_von_k</b></small>
+  <small>Version 1.03. Maps: War Thunder game files, © Gaijin Entertainment. Positions: War Thunder Datamine (gszabi99). Inspired by the Nuclear Thunder Interactive Map (majorlier).<br><b>Vibecoded by @myka_von_k</b></small>
 </aside>
 <div id="hello" role="dialog" aria-modal="true" aria-labelledby="helloT" hidden><form id="helloForm">
   <button type="button" id="bHelloX" aria-label="Close" title="Close"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -275,8 +282,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   <p>A tactical interactive map in real time for the Nuclear Escalation mode. It shows the positions of spotted targets and SAM sites, along with other useful features.</p>
   <button id="bStart">Start</button>
 </form></div>
-<script src="js/lang.js?v=1.01"></script>
-<script src="js/flags.js?v=1.01"></script>
-<script src="js/app.js?v=1.01"></script>
+<script src="js/lang.js?v=1.03"></script>
+<script src="js/flags.js?v=1.03"></script>
+<script src="js/app.js?v=1.03"></script>
 </body>
 </html>

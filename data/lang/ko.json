@@ -121,7 +121,6 @@
   "Measuring": "측정",
   "SAM sites": "SAM 진지",
   "Distance to every SAM site": "모든 SAM 진지까지의 거리",
-  "Line of sight to chosen target": "선택한 표적까지 선 표시",
   "Clear chosen sites": "선택한 표적 지우기",
   "Enable all SAM sites again": "모든 SAM 진지 다시 켜기",
   "Click a SAM site or another standing enemy target on the map to choose it, as many as you like.": "지도에서 SAM 진지나 다른 고정된 적 표적을 클릭해 선택하세요. 개수 제한은 없습니다.",
@@ -197,7 +196,7 @@
   "Ammo storage": "탄약고",
   "Fuel storage": "연료고",
   "Ammo": "탄약",
-  "LAUNCH in {0}": "{0} 후 발사",
+  "LAUNCH TILL {0}": "발사, 남은 시간 {0}",
   "{0}: {1} in {2} · out of reach from here": "{0}: {1}, {2} 후 · 여기서는 닿지 않음",
   "out of reach": "사거리 밖",
   "out of reach now": "현재 사거리 밖",
@@ -224,7 +223,17 @@
   "Expand": "펼치기",
   "Remove this munition, also from the map": "이 무장 제거(지도에서도)",
   "Automatic target management": "자동 목표 관리",
-  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "내 무장이 도달하면 SAM 진지나 다른 목표를 회색으로 표시합니다. 이는 추정이며 무장 추적이 필요합니다. 회색 목표를 우클릭하면 되돌립니다."
+  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "내 무장이 도달하면 SAM 진지나 다른 목표를 회색으로 표시합니다. 이는 추정이며 무장 추적이 필요합니다. 회색 목표를 우클릭하면 되돌립니다.",
+  "Optimal launch point": "최적 발사 지점",
+  "Launch point": "발사 지점",
+  "Launch possible from here": "여기서 발사 가능",
+  "No launch point on this map": "이 맵에 발사 지점 없음",
+  "Line of sight to chosen target": "선택한 표적까지 선 표시",
+  "Presets": "프리셋",
+  "Default": "기본",
+  "SAM Hunt": "SAM 사냥",
+  "No munition is chosen, so the launch key does nothing.": "선택된 무장이 없어 발사 키가 작동하지 않습니다.",
+  "Default: your own visibility settings, as you leave them. SAM Hunt: only SAM sites and early-warning radars.": "기본: 직접 설정한 표시 상태 그대로. SAM 사냥: SAM 진지와 조기 경보 레이더만 표시합니다."
  },
  "names": [
   [

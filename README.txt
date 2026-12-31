@@ -1,6 +1,6 @@
 NORM MAPA
 =========
-Version 1.01
+Version 1.03
 A live second-monitor map for War Thunder's Nuclear Escalation mode.
 
 It draws the game's original map picture with your aircraft and the units the
@@ -65,6 +65,14 @@ Mission
 - BR bracket: chooses which vehicles each site has (BR is approximate:
   1 + rank / 3). Choose it yourself.
 
+Presets
+- "Default" is your own choice of what the map shows (the switches under "Units from the
+  game" and "Air Defence"). Every change you make while it is on is remembered.
+- "SAM Hunt": shows only the enemy's SAM sites and early-warning radars, by switching off
+  all units from the game, "Display all units", "Short-range AA" and "Friendly sites too".
+  Changes you make while it is on last until you leave it. "Default" brings your own
+  settings back as they were.
+
 Units from the game
 - Separately for Ally and Enemy: aircraft, ships, air defence, airfields, ground
   units. Everything the game does not draw in red counts as Ally. Each side can be
@@ -72,6 +80,9 @@ Units from the game
   below it are kept. The symbol of each kind stands beside its switch. Buildings,
   cargo trucks, SPAA, light and medium tanks, SPGs and ships have the symbols of the
   in-game map.
+- An enemy ship that is no longer spotted stays on the map, fainter, where it was seen
+  last, until it is seen again or the match ends. Right-click it to remove it, for example
+  when it was sunk: the game does not tell that.
 - Ships and aircraft carriers are recognised by being on water: the game lists them
   with the symbol of a ground unit or as a very short airfield.
 - "Air defence" shows the SHORADs of the frontline: convoys, strongholds, depots. Those
@@ -92,23 +103,43 @@ Units from the game
   switches apply here too.
 
 Measuring
-- Distance to every SAM site, or "Line of sight to chosen target": a yellow line with
-  the distance to each target you clicked.
+- Distance to every SAM site.
+- "Line of sight to chosen target": a yellow line with the distance to each target you
+  clicked, from your aircraft. While "Optimal launch point" shows a point for a target, the
+  line runs from that point instead, also with this option off.
 - Safe launch range: beyond this distance enemy air defence starts ignoring the
   munitions. Rings at JSOW 60 km, SDB 65 km, Kh-69/GB6A 90 km, each with the weapon's
   estimated flight time to the ring if you launched now, or "out of reach now". With
   targets chosen the rings show no times: the targets have their own.
   The SDB ring shows it for the GBU-39 or GBU-53 only when you ticked that bomb. The
-  Kh-69/GB6A ring shows one time for each missile. The Kh-69/GB6A switch
-  has two options of its own. "Absolute safe launch zone": green stripes over every
-  place at least 101 km from all enemy SAM sites, whichever sites you have switched
-  on; they start at 101 km and reach full strength 4 km (small maps) or 8 km (big
-  maps) further in, and short-range AA is not counted. "Extended safe range": a
-  yellow 101 km ring around each SAM site you choose, with a light on its far side.
-  The 90 km ring is hidden while these yellow rings are on the map.
+  Kh-69/GB6A ring and the text at a target show one time for each missile, or only the one
+  chosen in the munition tracker while that is on (at a target also without the ring). The Kh-69/GB6A switch
+  has three options of its own. "Absolute safe launch zone": green stripes over every
+  place at least 90 km from all enemy SAM sites, the SPAA of all enemy factories (depots),
+  fuel and ammo storages and airfields, and strongholds spotted in this match. They start at 90 km
+  and reach full strength 4 km (small maps) or 8 km (big maps) further in.
+  Factories, storages and airfields count even if nobody has spotted them; a factory or
+  storage until a friendly building stands on that place. An enemy building on one of your
+  places makes that place count. SPAA at strongholds count once spotted there, until the
+  match ends. SPAA in convoys never count: they drive on while your missile is still flying.
+  "Extended safe range": for each target you choose, of any kind, Norm Mapa takes the one
+  of these closest to you that is within 3 km of the straight way to the target, marks it
+  with a yellow ring and draws a yellow arc 90 km from it on your side. If there is
+  none, the arc is 90 km from the target itself. The light is on the safe side. On the
+  offline map nothing is spotted, so strongholds do not count, and your main
+  airfield stands in for your aircraft. The 90 km ring around you is hidden while these
+  arcs are there.
+  "Optimal launch point": a green diamond at the place closest to you from which a
+  Kh-69 or GB6A can be launched at each chosen target, with distance, direction and time
+  at your present speed. From there the target and every one of these threats within 3 km
+  of the missile's way are at least 91 km away (1 km more than the ring, to have time for
+  the launch), and on Kamchatka no summit is in the way. If
+  you can launch where you are, it says so below your aircraft. Points less than 10 km
+  apart become one between them that works for all of their targets, if there is such a
+  place.
 - "Launch cue": the rings are the closest you should get to the target, so the cue
   comes 4 km earlier: with the 65 km ring on it starts 69 km from your point of
-  interest or a chosen target, shows "LAUNCH" with the time left until 65 km, and a
+  interest or a chosen target, shows "LAUNCH TILL" with the time left until 65 km, and a
   voice says "Launch, launch" after two beeps (two voices to choose from,
   with a volume slider). It needs
   your nose within 45 degrees of the target. If the bomb would not get there from your
@@ -119,10 +150,10 @@ Measuring
   target it stops there and turns green: launch before the inner arc gets there too.
   Then both go on to the next target further away. After the last one, or when the
   targets are behind you, the ring comes back.
-- Chosen targets get the cue, the arcs and the times also when "Line of sight to
-  chosen target" is off; that switch only draws the yellow line.
+  While the munition tracker is on, the munition chosen there gets its cue and arcs too,
+  also when its ring is off.
 - The arcs are red, and the voice silent, while the bomb would not reach the target from
-  your height and speed. This is worked out for every ring that is switched on, also
+  your height and speed. This is worked out for every ring the cue works for, also
   without "Live weapon reach estimate". Climb or speed up until they change colour.
 - The voice speaks up to three times per target while there is time before the ring
   distance. When the arcs go on to the next target, it starts again for that one.
@@ -150,8 +181,8 @@ Measuring
   the moment of a kill in the battle log, so a spot can be wrong now and then. Kills
   by AI units do not count
 - Right-click a SAM site to disable it, for example when it is destroyed: it turns grey,
-  loses its rings and no longer counts for the 101 km zone. Right-click again to bring
-  it back. A new match enables all of them
+  loses its rings, and it and its SPAA no longer count for the safe launch zone.
+  Right-click again to bring it back. A new match enables all of them
 - The nearest enemy aircraft, up to 4: a soft light and a line with distance and
   azimuth. The nearest has a solid line, the next ones dashes that get sparser;
   the line is fainter (45 %) when the target flies away from you. The colour can
@@ -175,7 +206,8 @@ Measuring: Munition tracker
   and GB6A):
   the closest one gets its munition first, the others a faint ghost. Press again and the
   next target gets its own launch. If you turn away or dive without pressing again, the
-  one press counts for all of them and the ghosts become solid.
+  one press counts for all of them and the ghosts become solid. A munition still on its
+  way from an earlier run does not count: choose the target again and it gets a new one.
 - Warm air is thinner, so bombs fly faster through it. Norm Mapa measures the air of each
   map from your indicated and true air speed, after a few seconds of flight.
 - Glide bombs end at the height of their target: the higher it stands, the sooner they
@@ -201,12 +233,21 @@ Measuring: Munition tracker
   no longer counts as a hit. "Munitions" above them folds all of them away. Click anywhere
   else on a window and its munition flashes on the map with its way for 1.5 seconds, while
   everything else fades.
-- While the tracker is on, the buttons at the top left choose the munition you launch.
+- While the tracker is on, the buttons at the top left choose the munition you launch. A
+  click on the chosen one lets go of it: then the launch key does nothing, and cues and
+  times are shown as if the tracker were off.
 - "Clear munitions" removes them all.
 
 Air Defence
 - Enemy sites are red; tick "Friendly sites too" to see yours in blue.
   Triangle = launcher, square or diamond = radar, the in-game SPAA symbol = short-range AA.
+- Since the update of 30 December the game turns every SAM site by a random angle at the
+  start of each battle. The launchers and radars keep their places to each other, so as
+  soon as the game shows one vehicle of a site (it must stand there for 3 seconds, two or
+  more count at once), Norm Mapa draws the whole site where it stands, until the match
+  ends, and gives an enemy site a yellow glow. Before that, and on the offline map, all its vehicles are grey squares when you
+  zoom in. They show the pattern, but not how it is turned: the launchers stand somewhere
+  on the outer grey band, the radars on the inner one.
 - The short-range AA beside a SAM site shows only when you zoom in very close, so that a
   click on the site does not hit it. It also shows when that site is disabled, destroyed or
   switched off.
@@ -219,8 +260,9 @@ Automatic target management
   hit, so one that missed or was shot down counts as well, and kills by others do not.
   A grey SAM site no longer counts for the safe zone: look before you rely on it.
 - Right-click a grey SAM site or target to bring it back.
-- "Unselect targets 20 s after a launch" lets go of the targets that were chosen when you
-  launched; needs the munition tracker, because of its launch key.
+- "Unselect targets 20 s after a launch" lets go of a target 20 s after a munition was launched
+  at it. Targets that have only a faint ghost stay chosen, so that you can fly on to them
+  and launch there. Needs the munition tracker, because of its launch key.
 
 Side panel
 - The small arrow at the right edge of the map folds the side panel away and brings it back.

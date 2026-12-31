@@ -118,7 +118,6 @@
   "Measuring": "Mediciones",
   "SAM sites": "Sitios SAM",
   "Distance to every SAM site": "Distancia a cada sitio SAM",
-  "Line of sight to chosen target": "Línea al objetivo elegido",
   "Clear chosen sites": "Borrar objetivos elegidos",
   "Enable all SAM sites again": "Reactivar todos los sitios SAM",
   "Click a SAM site or another standing enemy target on the map to choose it, as many as you like.": "Haz clic en un sitio SAM u otro objetivo enemigo fijo para elegirlo, tantos como quieras.",
@@ -194,7 +193,7 @@
   "Ammo storage": "Depósito de munición",
   "Fuel storage": "Depósito de combustible",
   "Ammo": "Munición",
-  "LAUNCH in {0}": "LANZAR en {0}",
+  "LAUNCH TILL {0}": "LANZA, quedan {0}",
   "{0}: {1} in {2} · out of reach from here": "{0}: {1} en {2} · fuera de alcance desde aquí",
   "out of reach": "fuera de alcance",
   "out of reach now": "fuera de alcance ahora",
@@ -221,7 +220,17 @@
   "Expand": "Expandir",
   "Remove this munition, also from the map": "Quitar esta munición, también del mapa",
   "Automatic target management": "Gestión automática de objetivos",
-  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Atenúa un sitio SAM u otro objetivo cuando ha llegado tu munición. Es una estimación y necesita el seguimiento de municiones. Haz clic derecho en un objetivo gris para recuperarlo."
+  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Atenúa un sitio SAM u otro objetivo cuando ha llegado tu munición. Es una estimación y necesita el seguimiento de municiones. Haz clic derecho en un objetivo gris para recuperarlo.",
+  "Optimal launch point": "Punto de lanzamiento óptimo",
+  "Launch point": "Punto de lanzamiento",
+  "Launch possible from here": "Lanzamiento posible desde aquí",
+  "No launch point on this map": "Sin punto de lanzamiento en este mapa",
+  "Line of sight to chosen target": "Línea al objetivo elegido",
+  "Presets": "Preajustes",
+  "Default": "Predeterminado",
+  "SAM Hunt": "Caza de SAM",
+  "No munition is chosen, so the launch key does nothing.": "No hay munición elegida, así que la tecla de lanzamiento no hace nada.",
+  "Default: your own visibility settings, as you leave them. SAM Hunt: only SAM sites and early-warning radars.": "Predeterminado: tus propios ajustes de visibilidad, tal como los dejaste. Caza de SAM: solo sitios SAM y radares de alerta temprana."
  },
  "names": [
   [

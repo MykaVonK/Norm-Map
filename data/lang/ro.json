@@ -116,7 +116,6 @@
   "Measuring": "Măsurare",
   "SAM sites": "Situri SAM",
   "Distance to every SAM site": "Distanța până la fiecare sit SAM",
-  "Line of sight to chosen target": "Linie spre ținta aleasă",
   "Clear chosen sites": "Șterge țintele alese",
   "Enable all SAM sites again": "Reactivează toate siturile SAM",
   "Click a SAM site or another standing enemy target on the map to choose it, as many as you like.": "Clic pe un sit SAM sau pe altă țintă inamică fixă ca să o alegi, oricâte vrei.",
@@ -191,7 +190,7 @@
   "Ammo storage": "Depozit de muniție",
   "Fuel storage": "Depozit de combustibil",
   "Ammo": "Muniție",
-  "LAUNCH in {0}": "LANSEAZĂ în {0}",
+  "LAUNCH TILL {0}": "LANSEAZĂ, rămân {0}",
   "{0}: {1} in {2} · out of reach from here": "{0}: {1} în {2} · de aici nu ajunge",
   "out of reach": "în afara razei",
   "out of reach now": "acum în afara razei",
@@ -219,7 +218,17 @@
   "Remove this munition, also from the map": "Elimină această muniție, și de pe hartă",
   "Automatic target management": "Gestionarea automată a țintelor",
   "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Estompează un sit SAM sau altă țintă când muniția ta a ajuns. Este o estimare și necesită urmărirea muniției. Clic dreapta pe o țintă gri pentru a o readuce.",
-  "{0}: impact": "{0}: impact"
+  "{0}: impact": "{0}: impact",
+  "Optimal launch point": "Punct optim de lansare",
+  "Launch point": "Punct de lansare",
+  "Launch possible from here": "Lansare posibilă de aici",
+  "No launch point on this map": "Niciun punct de lansare pe această hartă",
+  "Line of sight to chosen target": "Linie spre ținta aleasă",
+  "Presets": "Presetări",
+  "Default": "Implicit",
+  "SAM Hunt": "Vânătoare de SAM",
+  "No munition is chosen, so the launch key does nothing.": "Nu este aleasă nicio muniție, așa că tasta de lansare nu face nimic.",
+  "Default: your own visibility settings, as you leave them. SAM Hunt: only SAM sites and early-warning radars.": "Implicit: propriile tale setări de afișare, așa cum le-ai lăsat. Vânătoare de SAM: doar pozițiile SAM și radarele de avertizare timpurie."
  },
  "names": [
   [

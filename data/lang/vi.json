@@ -120,7 +120,6 @@
   "Measuring": "Đo đạc",
   "SAM sites": "Trận địa SAM",
   "Distance to every SAM site": "Khoảng cách đến từng trận địa SAM",
-  "Line of sight to chosen target": "Đường tới mục tiêu đã chọn",
   "Clear chosen sites": "Xóa mục tiêu đã chọn",
   "Enable all SAM sites again": "Bật lại mọi trận địa SAM",
   "Click a SAM site or another standing enemy target on the map to choose it, as many as you like.": "Nhấp vào trận địa SAM hoặc mục tiêu địch đứng yên khác trên bản đồ để chọn, bao nhiêu tùy ý.",
@@ -196,7 +195,7 @@
   "Ammo storage": "Kho đạn",
   "Fuel storage": "Kho nhiên liệu",
   "Ammo": "Đạn dược",
-  "LAUNCH in {0}": "PHÓNG sau {0}",
+  "LAUNCH TILL {0}": "PHÓNG, còn {0}",
   "{0}: {1} in {2} · out of reach from here": "{0}: {1} sau {2} · từ đây không tới",
   "out of reach": "ngoài tầm",
   "out of reach now": "hiện ngoài tầm",
@@ -223,7 +222,17 @@
   "Expand": "Mở rộng",
   "Remove this munition, also from the map": "Xóa quả đạn này, cả trên bản đồ",
   "Automatic target management": "Quản lý mục tiêu tự động",
-  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Làm mờ trận địa SAM hoặc mục tiêu khác khi đạn của bạn đã tới. Đây là ước tính và cần bật theo dõi đạn. Nhấp chuột phải vào mục tiêu xám để khôi phục."
+  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Làm mờ trận địa SAM hoặc mục tiêu khác khi đạn của bạn đã tới. Đây là ước tính và cần bật theo dõi đạn. Nhấp chuột phải vào mục tiêu xám để khôi phục.",
+  "Optimal launch point": "Điểm phóng tối ưu",
+  "Launch point": "Điểm phóng",
+  "Launch possible from here": "Có thể phóng từ đây",
+  "No launch point on this map": "Không có điểm phóng trên bản đồ này",
+  "Line of sight to chosen target": "Đường tới mục tiêu đã chọn",
+  "Presets": "Thiết lập sẵn",
+  "Default": "Mặc định",
+  "SAM Hunt": "Săn SAM",
+  "No munition is chosen, so the launch key does nothing.": "Chưa chọn đạn dược nên phím phóng không có tác dụng.",
+  "Default: your own visibility settings, as you leave them. SAM Hunt: only SAM sites and early-warning radars.": "Mặc định: thiết lập hiển thị của riêng bạn, đúng như bạn đã để. Săn SAM: chỉ trận địa SAM và radar cảnh báo sớm."
  },
  "names": [
   [

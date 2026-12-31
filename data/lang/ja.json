@@ -121,7 +121,6 @@
   "Measuring": "計測",
   "SAM sites": "SAM陣地",
   "Distance to every SAM site": "各SAM陣地までの距離",
-  "Line of sight to chosen target": "選択した目標への線",
   "Clear chosen sites": "選択した目標を消去",
   "Enable all SAM sites again": "すべてのSAM陣地を再び有効化",
   "Click a SAM site or another standing enemy target on the map to choose it, as many as you like.": "マップ上のSAM陣地やその他の静止した敵目標をクリックして選択します。数に制限はありません。",
@@ -197,7 +196,7 @@
   "Ammo storage": "弾薬庫",
   "Fuel storage": "燃料庫",
   "Ammo": "弾薬",
-  "LAUNCH in {0}": "{0} 後に発射",
+  "LAUNCH TILL {0}": "発射、残り {0}",
   "{0}: {1} in {2} · out of reach from here": "{0}：{1}、{2} 後 · ここからは届かない",
   "out of reach": "射程外",
   "out of reach now": "現在は射程外",
@@ -224,7 +223,17 @@
   "Expand": "展開",
   "Remove this munition, also from the map": "この弾薬を削除（マップからも）",
   "Automatic target management": "自動目標管理",
-  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "自分の弾薬が到達すると、SAM陣地やその他の目標をグレー表示にします。これは推定で、弾薬の追跡が必要です。グレーの目標を右クリックすると元に戻ります。"
+  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "自分の弾薬が到達すると、SAM陣地やその他の目標をグレー表示にします。これは推定で、弾薬の追跡が必要です。グレーの目標を右クリックすると元に戻ります。",
+  "Optimal launch point": "最適発射地点",
+  "Launch point": "発射地点",
+  "Launch possible from here": "ここから発射可能",
+  "No launch point on this map": "このマップに発射地点なし",
+  "Line of sight to chosen target": "選択した目標への線",
+  "Presets": "プリセット",
+  "Default": "デフォルト",
+  "SAM Hunt": "SAMハント",
+  "No munition is chosen, so the launch key does nothing.": "兵装が選択されていないため、発射キーは何もしません。",
+  "Default: your own visibility settings, as you leave them. SAM Hunt: only SAM sites and early-warning radars.": "デフォルト：自分で設定した表示のまま。SAMハント：SAM陣地と早期警戒レーダーのみ。"
  },
  "names": [
   [

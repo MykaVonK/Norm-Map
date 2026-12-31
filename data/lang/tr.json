@@ -121,7 +121,6 @@
   "Measuring": "Ölçüm",
   "SAM sites": "SAM mevzileri",
   "Distance to every SAM site": "Her SAM mevzisine uzaklık",
-  "Line of sight to chosen target": "Seçili hedefe çizgi",
   "Clear chosen sites": "Seçili hedefleri temizle",
   "Enable all SAM sites again": "Tüm SAM mevzilerini yeniden aç",
   "Click a SAM site or another standing enemy target on the map to choose it, as many as you like.": "Seçmek için haritada bir SAM mevzisine veya başka bir sabit düşman hedefine tıklayın, istediğiniz kadar.",
@@ -197,7 +196,7 @@
   "Ammo storage": "Mühimmat deposu",
   "Fuel storage": "Yakıt deposu",
   "Ammo": "Mühimmat",
-  "LAUNCH in {0}": "{0} sonra AT",
+  "LAUNCH TILL {0}": "AT, kalan {0}",
   "{0}: {1} in {2} · out of reach from here": "{0}: {1}, {2} sonra · buradan ulaşamaz",
   "out of reach": "menzil dışı",
   "out of reach now": "şu an menzil dışı",
@@ -224,7 +223,17 @@
   "Expand": "Genişlet",
   "Remove this munition, also from the map": "Bu mühimmatı kaldır, haritadan da",
   "Automatic target management": "Otomatik hedef yönetimi",
-  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Mühimmatınız ulaştığında SAM mevzisini veya başka bir hedefi gri yapar. Bu bir tahmindir ve mühimmat takibini gerektirir. Geri getirmek için gri hedefe sağ tıklayın."
+  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "Mühimmatınız ulaştığında SAM mevzisini veya başka bir hedefi gri yapar. Bu bir tahmindir ve mühimmat takibini gerektirir. Geri getirmek için gri hedefe sağ tıklayın.",
+  "Optimal launch point": "En uygun atış noktası",
+  "Launch point": "Atış noktası",
+  "Launch possible from here": "Buradan atış mümkün",
+  "No launch point on this map": "Bu haritada atış noktası yok",
+  "Line of sight to chosen target": "Seçili hedefe çizgi",
+  "Presets": "Ön ayarlar",
+  "Default": "Varsayılan",
+  "SAM Hunt": "SAM Avı",
+  "No munition is chosen, so the launch key does nothing.": "Mühimmat seçilmedi, bu yüzden fırlatma tuşu bir şey yapmaz.",
+  "Default: your own visibility settings, as you leave them. SAM Hunt: only SAM sites and early-warning radars.": "Varsayılan: bıraktığınız haliyle kendi görünüm ayarlarınız. SAM Avı: yalnızca SAM mevzileri ve erken uyarı radarları."
  },
  "names": [
   [

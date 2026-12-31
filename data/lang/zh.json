@@ -121,7 +121,6 @@
   "Measuring": "测量",
   "SAM sites": "防空阵地",
   "Distance to every SAM site": "到每个防空阵地的距离",
-  "Line of sight to chosen target": "到所选目标的连线",
   "Clear chosen sites": "清除所选目标",
   "Enable all SAM sites again": "重新启用所有防空阵地",
   "Click a SAM site or another standing enemy target on the map to choose it, as many as you like.": "点击地图上的防空阵地或其他静止敌方目标进行选择，数量不限。",
@@ -197,7 +196,7 @@
   "Ammo storage": "弹药库",
   "Fuel storage": "油库",
   "Ammo": "弹药",
-  "LAUNCH in {0}": "{0} 后发射",
+  "LAUNCH TILL {0}": "发射，剩余 {0}",
   "{0}: {1} in {2} · out of reach from here": "{0}：{1}，{2} 后 · 从此处打不到",
   "out of reach": "超出射程",
   "out of reach now": "目前超出射程",
@@ -224,7 +223,17 @@
   "Expand": "展开",
   "Remove this munition, also from the map": "移除此弹药（同时从地图移除）",
   "Automatic target management": "自动目标管理",
-  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "己方弹药到达后，防空导弹阵地或其他目标变灰。这是估算，需要开启弹药跟踪。右键单击灰色目标可恢复。"
+  "Greys out a SAM site or another target when your munition has arrived. This is an estimate and needs the munition tracker. Right-click a grey target to bring it back.": "己方弹药到达后，防空导弹阵地或其他目标变灰。这是估算，需要开启弹药跟踪。右键单击灰色目标可恢复。",
+  "Optimal launch point": "最佳发射点",
+  "Launch point": "发射点",
+  "Launch possible from here": "可从此处发射",
+  "No launch point on this map": "此地图上没有发射点",
+  "Line of sight to chosen target": "到所选目标的连线",
+  "Presets": "快速设置",
+  "Default": "默认",
+  "SAM Hunt": "猎杀防空导弹",
+  "No munition is chosen, so the launch key does nothing.": "未选择弹药，因此发射键不起作用。",
+  "Default: your own visibility settings, as you leave them. SAM Hunt: only SAM sites and early-warning radars.": "默认：您自己的显示设置，保持您上次的状态。猎杀防空导弹：仅显示防空导弹阵地和预警雷达。"
  },
  "names": [
   [

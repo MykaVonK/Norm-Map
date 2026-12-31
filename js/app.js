@@ -19,7 +19,7 @@ const FIRST = {
   all: { on: true, strong: true, depot: true, spaa: true, ship: true, launch: false },
   fold: { ally: true, enemy: true, all: true },
   show: { lr: true, sr: true, ews: true, aa: true, aaRng: false, fr: false, veh: true, rng: false, det: false, lbl: true, me: true, poi: true, focus: true, track: false, fuel: true, homeLine: true },
-  sb: { dist: false, line: false, r60: false, reachA: false, r65: false, reachB: false, reachC: false, r90: false, zone: true, z101: false, cue: false, cueSnd: false, heat: true, heatN: true, near: true },
+  sb: { dist: false, line: false, r60: false, reachA: false, r65: false, reachB: false, reachC: false, r90: false, zone: true, z101: false, best: true, cue: false, cueSnd: false, heat: true, heatN: true, near: true },
   liveFollow: false, liveSpan: 1e6             // the whole map: far enough out that only SAM sites and EWRs have names
 };
 const S = Object.assign({
@@ -36,8 +36,8 @@ if (!S.units) {                                 // ally and enemy units have swi
   S.units = { ally: all(old.friend !== false), enemy: all(true) };
   for (const k of [...KINDS, 'spawn', 'point', 'friend']) delete old[k];
 }
-S.sb = Object.assign({ dist: false, line: true, zone: true, z101: true, r60: false, r65: false, r90: false, near: false, reachA: false, reachB: false, reachC: false }, S.sb || {});
-const SUB_OF = { cueSnd: 'cue', heatN: 'heat', zone: 'r90', z101: 'r90', reachA: 'r60', reachB: 'r65', reachC: 'r65' };     // options that work only with their ring
+S.sb = Object.assign({ dist: false, line: true, zone: true, z101: true, best: true, r60: false, r65: false, r90: false, near: false, reachA: false, reachB: false, reachC: false }, S.sb || {});
+const SUB_OF = { cueSnd: 'cue', heatN: 'heat', zone: 'r90', z101: 'r90', best: 'r90', reachA: 'r60', reachB: 'r65', reachC: 'r65' };     // options that work only with their ring
 if (!S.reachSub) { if (S.sb.reachA) S.sb.r60 = true; if (S.sb.reachB || S.sb.reachC) S.sb.r65 = true; S.reachSub = true; }     // the live reach used to have its own section
 if (S.show.safe) S.sb.r90 = true;     // the 101 km zone used to have its own switch
 delete S.show.safe;
@@ -60,7 +60,7 @@ delete S.nick; if (S.adv === undefined || !S.advHits) S.adv = true; S.advHits = 
 S.offline = !!S.offline;                       // offline map: look at the maps without a match
 if (S.keep) { S.liveFollow = S.keep.follow; S.liveSpan = S.keep.span; delete S.keep; }       // the view of the live map, kept while the offline map is open
 if (S.show.track === undefined) S.show.track = false;       // munition tracker
-if (!['reachA', 'reachB', 'reachC', 'r90', 'gb6a'].includes(S.mun)) S.mun = 'reachB';
+if (!['', 'reachA', 'reachB', 'reachC', 'r90', 'gb6a'].includes(S.mun)) S.mun = 'reachB';          // '': none chosen
 if (!(S.key && S.key.vk >= 1 && S.key.vk <= 254)) S.key = null;       // launch key: { vk: Windows key code, name }
 if (!(Number.isInteger(S.focusSec) && S.focusSec >= 5 && S.focusSec <= 30)) S.focusSec = 15;       // seconds until focus mode goes back
 for (const k of ['fuel', 'homeLine']) if (S.show[k] === undefined) S.show[k] = true;
@@ -243,7 +243,7 @@ async function loadMission() {
   const ent = INDEX.find(i => i.id === S.map && i.variant === (S.swapped ? 'mirrored' : 'standard'));
   M = await (await fetch(ent.file)).json();
   if (!M.eras.includes(S.era)) S.era = M.eras[3];
-  fillEras();
+  placeSites(); fillEras();
   syncButtons();
   loadPlanned(); loadHills();
 }
@@ -274,7 +274,7 @@ async function loadReference(force) {
     // The built-in pictures are the originals the in-game map itself draws. The game's own map.img is a heavily
     // compressed copy, so it only decides whether the original is still current (and gives the exact size).
     try {
-      const bi = await loadImg(ent.image + '?v=1.01');
+      const bi = await loadImg(ent.image + '?v=1.03');
       if (bi.width >= img.width) {
         const v = sameVersion(img, bi);
         if (v.tiles > 50 && v.share < 0.004) { if (img.close) img.close(); img = bi; src = 'original map picture (checked against the game)'; }
@@ -282,7 +282,7 @@ async function loadReference(force) {
       } else bi.close();
     } catch {}
   }
-  if (!img) { img = await loadImg(ent.image + '?v=1.01'); info = null; src = 'original map picture'; }
+  if (!img) { img = await loadImg(ent.image + '?v=1.03'); info = null; src = 'original map picture'; }
   src += ` · ${img.width} px`;
   const key = src + img.width + 'x' + img.height + S.map + JSON.stringify(infoBounds(info));
   if (!force && key === refKey && REF) return;
@@ -323,7 +323,7 @@ async function identify(liveImg, info) {       // null when the game shows some 
   for (const id of [...new Set(INDEX.map(i => i.id))]) {
     const e = INDEX.find(i => i.id === id);
     if (!spanFits(info, e.half)) continue;
-    if (!thumbCache[id]) thumbCache[id] = thumb(await loadImg(e.image + '?v=1.01'));
+    if (!thumbCache[id]) thumbCache[id] = thumb(await loadImg(e.image + '?v=1.03'));
     const D = thumbCache[id];
     let n = 0, a = 0, b = 0, aa = 0, bb = 0, ab = 0;
     for (let i = 0; i < D.length; i++) if (i % 4 !== 3) { const p = D[i], q = L[i]; n++; a += p; b += q; aa += p * p; bb += q * q; ab += p * q; }
@@ -389,7 +389,7 @@ const OFFLINE_NOTE = 'Offline map: positions from the mission files, nothing on 
 let lastLive = -1e9;
 function setOffline(on) {
   if (!!lv.off === on) return;
-  lv.off = on; focus.on = false; focus.glide = null; zoomGoal = null;
+  lv.off = on; if (M) placeSites(); focus.on = false; focus.glide = null; zoomGoal = null;
   if (on) { S.keep = { follow: S.liveFollow, span: S.liveSpan }; S.liveFollow = false; S.liveSpan = mapSize() * 1.04; lv.cx = lv.cz = 0; lv.last = player = null; game.objs = []; setNote(OFFLINE_NOTE); }
   else { if (S.keep) { S.liveFollow = S.keep.follow; S.liveSpan = S.keep.span; delete S.keep; } if (noteNow[0] === OFFLINE_NOTE) setNote(''); }
   $('bFollow').hidden = on; save(); liveButtons();
@@ -416,12 +416,49 @@ function label(t, x, y, size, col, weight = 600, align = 'left') {
   ctx.font = `${weight} ${size}px Segoe UI, sans-serif`; ctx.textAlign = align; ctx.lineJoin = 'round';
   ctx.lineWidth = size / 4; ctx.strokeStyle = '#000b'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); ctx.textAlign = 'left';
 }
+// How a SAM site stands since update 2.63.0.53: the launchers and radars have fixed places around its middle (metres to the east and north, from the game's
+// dyn_sam_site_wide_arragement), filled in this order, and the whole pattern is turned by a random angle at the start of each battle. Every place of a kind has its
+// own distance from the middle, so a single vehicle the game shows tells the angle, and with it where all the others are.
+const PLACES = { launcher: [[132.95, 23.44], [95.43, 122.14], [-86.99, 96.61], [-159.39, 13.95], [-55.44, -137.22], [43.88, -135.05]], tracker_radar: [[62.32, -71.71], [55.7, 39.1]], detector_radar: [[-41.23, -36.41], [-38.22, 70.28]] };
+const turns = new Map(), stoodAt = new Map(), turnId = i => [M.map, M.variant, i].join('|');       // turns: { a: radians clockwise, n: how many vehicles say so }; stoodAt: since when something stands there
+function placeSites() {                        // puts the vehicles of each site where they stand; with the angle still unknown: in the middle, marked `lost`
+  for (const era of M.eras) {
+    const had = {};
+    for (const v of M.V[era]) {
+      const s = M.sites[v[0]]; if (s[1] === 'ews') continue;
+      const id = v[0] + v[2], k = had[id] = (had[id] || 0) + 1, at = PLACES[v[2]][k - 1], t = !lv.off && turns.get(turnId(v[0])), c = t ? Math.cos(t.a) : 0, n = t ? Math.sin(t.a) : 0;
+      v.place = at; v.lost = !t; v[3] = s[3] + at[0] * c + at[1] * n; v[4] = s[4] - at[0] * n + at[1] * c;
+    }
+  }
+  for (const k in SPREAD) delete SPREAD[k]; lv.dirty = true;
+}
+const standing = () => (M.V[S.era] || []).filter(v => !v.lost);
+function noteTurns(objs) {                     // objs as the game lists them: launchers are "SAM", all radars "Radar"
+  if (!M || lv.off || off.gen === null) return;
+  const now = performance.now(), seen = new Set(); let news = false;
+  const units = objs.filter(o => /^(sam|spaa|radar)$/i.test(o.icon || '') && Number.isFinite(o.x) && Number.isFinite(o.y)).map(o => ({ ...gameXZ(o.x, o.y), radar: /radar/i.test(o.icon), foe: isEnemy(o) }));
+  M.sites.forEach((s, i) => {
+    if (s[1] === 'ews') return;
+    const say = [];
+    for (const u of units) {
+      const dx = u.x - s[3], dz = u.z - s[4], m = Math.hypot(dx, dz); if (m < 50 || m > 165 || u.foe !== (s[2] !== S.myTeam)) continue;
+      const list = u.radar ? [...PLACES.tracker_radar, ...PLACES.detector_radar] : PLACES.launcher, gap = q => Math.abs(Math.hypot(...q) - m), q = list.reduce((a, b) => gap(b) < gap(a) ? b : a); if (gap(q) > 2.4) continue;
+      const id = [i, Math.round(u.x), Math.round(u.z)].join(); seen.add(id); if (!stoodAt.has(id)) stoodAt.set(id, now);
+      say.push({ a: Math.atan2(dx, dz) - Math.atan2(q[0], q[1]), t: now - stoodAt.get(id) });
+    }
+    let best = null; for (const q of say) { const g = say.filter(e => Math.cos(e.a - q.a) > 0.9990); if (!best || g.length > best.length) best = g; }         // those within 2.5 degrees agree
+    const old = turns.get(turnId(i)); if (!best || (best.length < 2 && best[0].t < 3000) || (old && old.n >= best.length)) return;            // a lone one must stand still first: it could be one driving by
+    turns.set(turnId(i), { a: Math.atan2(best.reduce((t, q) => t + Math.sin(q.a), 0), best.reduce((t, q) => t + Math.cos(q.a), 0)), n: best.length }); news = true;
+  });
+  for (const id of stoodAt.keys()) if (!seen.has(id)) stoodAt.delete(id);
+  if (news) { seenAA.n = -1; placeSites(); }   // seenAA.n: to be kept for a reload
+}
 const SPREAD = {};
 function siteSpread(era) {          // per site: vehicle list and radius (m) around the site centre
   if (SPREAD[M.map + M.variant + era]) return SPREAD[M.map + M.variant + era];
   const out = M.sites.map(() => ({ v: [], r: 0 }));
   for (const v of M.V[era]) out[v[0]].v.push(v);
-  out.forEach((o, i) => { const s = M.sites[i]; o.name = systemName(o.v, s); o.gap = nearestGap(o.v.map(v => [v[3], v[4]])); o.cx = o.v.length ? o.v.reduce((a, v) => a + v[3], 0) / o.v.length : s[3]; o.cz = o.v.length ? o.v.reduce((a, v) => a + v[4], 0) / o.v.length : s[4]; o.r = Math.max(60, ...o.v.map(v => Math.hypot(v[3] - o.cx, v[4] - o.cz))); });
+  out.forEach((o, i) => { const s = M.sites[i]; o.name = systemName(o.v, s); o.gap = nearestGap(o.v.map(v => v.place || [v[3], v[4]])); o.cx = s[3]; o.cz = s[4]; o.lost = o.v.some(v => v.lost); o.r = Math.max(60, ...o.v.map(v => v.place ? Math.hypot(...v.place) : 0)); });
   return (SPREAD[M.map + M.variant + era] = out);
 }
 function siteVisible(s) {
@@ -436,11 +473,11 @@ function shape(role, x, y, r) {
   else if (role === 'detector_radar') { ctx.moveTo(x, y - r * 1.2); ctx.lineTo(x + r * 1.2, y); ctx.lineTo(x, y + r * 1.2); ctx.lineTo(x - r * 1.2, y); ctx.closePath(); }
   else ctx.arc(x, y, r, 0, 7);
 }
-// ---- the zone out of reach: everywhere at least SAFE_KM from every enemy SAM site, as green diagonal stripes
-const SAFE_KM = 101, SAFE_FADE = 0.03;         // the stripes fade in inside the zone, over this share of the map's width
+// ---- the zone out of reach: everywhere at least SAFE_KM from every enemy SPAA you know of, every enemy factory and every enemy SAM site, as green diagonal stripes
+const SAFE_KM = 90, SAFE_FADE = 0.03;         // the stripes fade in inside the zone, over this share of the map's width
 const safe = { key: '', mask: null, area: 0, tile: null, tileP: 0, layer: newLayer() };
 // ---- SAM sites you disabled yourself with a right click (destroyed, or not of interest): grey, without rings, and not
-// counted for the 101 km zone. Kept for this match, also when the page is reloaded.
+// counted for the safe zone, and neither are the SPAA beside them. Kept for this match, also when the page is reloaded.
 const OFF_KEY = 'off.v1', off = { set: new Set(), gen: null };
 const offId = i => [M.map, M.variant, M.sites[i][0]].join('|');
 const siteOff = i => typeof i === 'number' && off.set.size > 0 && off.set.has(offId(i));        // chosen targets that are no SAM sites have a text for a number
@@ -448,24 +485,173 @@ const offList = () => M ? M.sites.map((q, i) => i).filter(siteOff) : [];
 function offChanged() { try { sessionStorage.setItem(OFF_KEY, JSON.stringify({ gen: off.gen, ids: [...off.set] })); } catch { /* only for reloads */ } siteNote(); lv.dirty = true; }
 function offMatch(gen) {                       // called with the number of the match the game shows
   gen = String(gen); if (off.gen === gen) return;
-  if (off.gen === null) { try { const o = JSON.parse(sessionStorage.getItem(OFF_KEY)); if (o && (o.gen === gen || o.gen === null)) for (const k of o.ids) off.set.add(k); } catch { /* nothing kept */ } }
-  else { off.set.clear(); lostPlaces.clear(); heatReset(); huntReset(); }          // a new match: everything stands again
+  if (off.gen === null) { try { const o = JSON.parse(sessionStorage.getItem(OFF_KEY)); if (o && (o.gen === gen || o.gen === null)) for (const k of o.ids) off.set.add(k); const a = JSON.parse(sessionStorage.getItem(SEEN_KEY)); if (a && a.gen === gen) { seenAA.list = a.list; for (const k of a.flips || []) flips.add(k); seenShips.list = a.ships || []; for (const [k, t] of a.turns || []) turns.set(k, t); if (M) placeSites(); } } catch { /* nothing kept */ } }
+  else { off.set.clear(); lostPlaces.clear(); flips.clear(); turns.clear(); if (M) placeSites(); seenShips.list = []; seenAA.list = []; heatReset(); huntReset(); }          // a new match: everything stands again
   off.gen = gen; offChanged();
 }
+// The factories (depots) at the front and their SPAA are there whether spotted or not, so the enemy's always count, until the game shows a friendly building on that place.
+// The other way round, an enemy building on the place of one of your factories makes that one count. flips: numbers of the places that changed hands, for this match.
+const flips = new Set();                       // map and sides|number of the place
+const planNow = () => planned && planned.key === M.map + '_' + M.variant ? planned : null;
+const FRONT = ['depot', 'fuel', 'ammo'];       // factories, fuel and ammo storages: their SPAA count even if nobody has spotted them
+function noteFront() {
+  const plan = planNow(); if (!plan) return;
+  const houses = game.objs.filter(o => isBuilding(o) && Number.isFinite(o.x) && Number.isFinite(o.y)).map(o => ({ ...gameXZ(o.x, o.y), foe: isEnemy(o) })), before = [...flips].join();
+  plan.P.forEach(([kind, team, x, z], i) => {
+    if (!FRONT.includes(kind)) return;
+    const here = houses.filter(q => Math.hypot(q.x - x, q.z - z) < plan.P[i].r + 300); if (!here.length || here.some(q => q.foe !== here[0].foe)) return;       // out of sight or both sides: as before
+    const id = [sideKey(), i].join('|'); if (here[0].foe === (team !== S.myTeam)) flips.delete(id); else flips.add(id);
+  });
+  if ([...flips].join() !== before) { seenAA.n = -1; lv.dirty = true; }            // seenAA.n: to be kept for a reload
+}
+// Enemy ships out of sight stay on the map where they were seen last, until they are seen again, the match ends or you remove them. The game never tells that one was
+// sunk out of sight. Friendly ships are always listed: a missing one is gone. The game can list a friendly one in red for a moment: a red one that goes while
+// a friendly one is at that place was this friendly one, and is not kept.
+const SHIP_NEAR = 800, SHIP_SPEED = 25, OWN_TIME = 60000, seenShips = { list: [], n: '' };          // metres, m/s: how far from there it may turn up and still be the same one
+function noteShips() {
+  const now = Date.now(), here = sideKey(), mine = seenShips.list.filter(q => q.key === here), pairs = [], had = new Set(), used = new Set();
+  const ships = game.objs.filter(o => gameKind(o) === 'ship' && isEnemy(o) && Number.isFinite(o.x) && Number.isFinite(o.y)).map(o => ({ ...gameXZ(o.x, o.y), dx: o.dx, dy: o.dy, icon: String(o.icon || '') }));
+  ships.forEach((s, i) => mine.forEach(q => { const m = Math.hypot(q.x - s.x, q.z - s.z); if (m < SHIP_NEAR + SHIP_SPEED * (now - q.t) / 1000) pairs.push([m, i, q]); }));
+  for (const [, i, q] of pairs.sort((a, b) => a[0] - b[0])) if (!used.has(i) && !had.has(q)) { used.add(i); had.add(q); Object.assign(q, ships[i], { t: now, away: false }); }
+  ships.forEach((s, i) => { if (!used.has(i)) { const q = { key: here, ...s, t: now, away: false }; seenShips.list.push(q); had.add(q); } });
+  for (const q of mine) if (!had.has(q)) q.away = true;
+  const own = game.objs.filter(o => gameKind(o) === 'ship' && !isEnemy(o) && Number.isFinite(o.x) && Number.isFinite(o.y)).map(o => gameXZ(o.x, o.y));
+  seenShips.list = seenShips.list.filter(q => !(q.away && q.key === here && now - q.t < OWN_TIME && own.some(e => Math.hypot(e.x - q.x, e.z - q.z) < SHIP_NEAR)));
+  const n = seenShips.list.map(q => +q.away).join(''); if (n !== seenShips.n) { seenShips.n = n; seenAA.n = -1; lv.dirty = true; }
+}
+const lostShips = () => M && !lv.off ? seenShips.list.filter(q => q.away && q.key === sideKey()) : [];
+function plannedSpaa() {                       // -> [[x, z]]: the SPAA of the enemy's factories, storages and airfields
+  if (!M) return [];
+  const plan = planNow(), foe = team => team !== S.myTeam;
+  const front = !plan ? [] : (plan.V[S.era] || []).filter(q => { const p = plan.P[q[0]]; return q[2] === 'a' && FRONT.includes(p[0]) && foe(p[1]) !== (!lv.off && flips.has([sideKey(), q[0]].join('|'))); }).map(q => [q[3], q[4], 'spaa']);
+  return [...front, ...(M.AV && M.AV[S.era] || []).filter(q => M.aa[q[0]][1].startsWith('af') && foe(M.aa[q[0]][2])).map(q => [q[2], q[3], 'spaa'])];
+}
+// All other enemy SPAA count only when the game has shown them in this match: not the ones known from the mission files alone, like at strongholds. Once seen standing at
+// its place it is remembered until the match ends. Convoys never count: they drive on while the missile is still flying. SAM sites always stand where the mission has them, so they always count.
+const SEEN_KEY = 'spaa.v2', seenAA = { list: [], n: -1 };
+const sideKey = () => [M.map, M.variant, S.myTeam].join('|');
+function noteSpaa() {                          // after each list from the game
+  if (!M || lv.off || off.gen === null) return;      // before the match is known nothing may overwrite what is kept for a reload
+  noteFront(); noteShips(); const now = Date.now(), here = sideKey(), mine = seenAA.list.filter(q => q.key === here), taken = new Set();
+  const posts = [...(M.AV && M.AV[S.era] || []).map(q => [q[2], q[3]]), ...(planned && planned.V && planned.V[S.era] || []).map(q => [q[3], q[4]])];
+  for (const o of game.objs) {
+    if (gameKind(o) !== 'ad' || !isEnemy(o) || !Number.isFinite(o.x) || !Number.isFinite(o.y)) continue;
+    const g = gameXZ(o.x, o.y); let best = null, bd = Infinity;
+    for (const q of mine) { const m = Math.hypot(q.x - g.x, q.z - g.z), most = q.stands ? 60 : 60 + 40 * Math.min(20, (now - q.t) / 1000); if (!taken.has(q) && m < most && m < bd) { bd = m; best = q; } }
+    if (!best) seenAA.list.push(best = { key: here, x0: g.x, z0: g.z, t0: now, stands: false });
+    taken.add(best); Object.assign(best, { x: g.x, z: g.z, t: now });
+    if (Math.hypot(g.x - best.x0, g.z - best.z0) > 25) Object.assign(best, { x0: g.x, z0: g.z, t0: now, stands: false });      // it drives
+    else if (!best.stands && now - best.t0 >= 3000 && posts.some(p => Math.hypot(p[0] - g.x, p[1] - g.z) < 200)) { best.stands = true; seenAA.n = -1; }
+  }
+  const own = game.objs.filter(o => gameKind(o) === 'ad' && !isEnemy(o) && Number.isFinite(o.x) && Number.isFinite(o.y)).map(o => gameXZ(o.x, o.y));      // a friendly one at the very place: it was listed in red for a moment
+  seenAA.list = seenAA.list.filter(q => q.t === now || q.key !== here || !own.some(e => Math.hypot(e.x - q.x, e.z - q.z) < 60)).filter(q => q.stands || now - q.t < 20000);
+  if (seenAA.list.length !== seenAA.n) { seenAA.n = seenAA.list.length; try { sessionStorage.setItem(SEEN_KEY, JSON.stringify({ gen: off.gen, list: seenAA.list, flips: [...flips], ships: seenShips.list, turns: [...turns] })); } catch { /* only for reloads */ } lv.dirty = true; }
+}
+// Not counted: the ones beside a SAM site you disabled, and one that is out of sight at a place your munition has hit.
+function knownSpaa() {
+  if (!M || lv.off) return [];
+  const now = Date.now(), here = sideKey(), dead = offList().map(siteAt);
+  return seenAA.list.filter(q => q.stands && q.key === here && !dead.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < 1500) && (now - q.t < 5000 || !hunt.wrecks.some(w => w.map === M.map && Math.hypot(w.x - q.x, w.z - q.z) < 300))).map(q => [q.x, q.z, 'spaa']);
+}
+const enemySams = () => M.sites.map((q, i) => i).filter(i => M.sites[i][1] !== 'ews' && M.sites[i][2] !== S.myTeam && siteSpread(S.era)[i].v.length && !siteOff(i)).map(siteAt);
+const ZONE_REST = 10000;                       // SPAA get spotted and drive: the zone follows at most this often (ms)
 function safeMask() {                          // a small picture of the whole map: how solid the zone is at each place
-  const key = [M.map, M.variant, S.era, S.myTeam, REF.minX, REF.maxX, REF.minZ, REF.maxZ, ...offList()].join();
-  if (safe.key === key) return safe.mask;
-  const N = 512, SP = siteSpread(S.era), c = document.createElement('canvas'); c.width = c.height = N;
-  const P = M.sites.map((s, i) => s[1] !== 'ews' && s[2] !== S.myTeam && SP[i].v.length && !siteOff(i) ? [SP[i].cx, SP[i].cz] : null).filter(Boolean);
+  const fixed = [...enemySams(), ...plannedSpaa()], base = [fixed.length, [...flips].join(), M.map, M.variant, S.era, S.myTeam, !!lv.off, ...offList(), REF.minX, REF.maxX, REF.minZ, REF.maxZ].join(), now = performance.now();
+  if (safe.base === base && now - safe.at < ZONE_REST) return safe.mask;
+  const moving = [...new Set(knownSpaa().map(q => q.slice(0, 2).map(v => Math.round(v / 500)).join()))].sort().map(q => q.split(',').map(v => v * 500)), key = base + '|' + moving.join(';');
+  Object.assign(safe, { base, at: now }); if (safe.key === key) return safe.mask;
+  const N = 512, P = [...fixed, ...moving], c = document.createElement('canvas'); c.width = c.height = N;
   const x = c.getContext('2d'), im = x.createImageData(N, N), fade = SAFE_FADE * mapSize() / 1000; let area = 0;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const wx = REF.minX + (i + 0.5) / N * (REF.maxX - REF.minX), wz = REF.maxZ - (j + 0.5) / N * (REF.maxZ - REF.minZ); let m = Infinity;
-    for (const [a, b] of P) m = Math.min(m, Math.hypot(wx - a, wz - b));
-    let t = P.length ? Math.max(0, Math.min(1, (m / 1000 - SAFE_KM) / fade)) : 0; if (t > 0) area++;
+  if (P.length) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const wx = REF.minX + (i + 0.5) / N * (REF.maxX - REF.minX), wz = REF.maxZ - (j + 0.5) / N * (REF.maxZ - REF.minZ), near = SAFE_KM * SAFE_KM * 1e6; let m = Infinity;
+    for (const q of P) { const r = (wx - q[0]) ** 2 + (wz - q[1]) ** 2; if (r < m && (m = r) < near) break; }
+    const t = m < near ? 0 : Math.min(1, (Math.sqrt(m) / 1000 - SAFE_KM) / fade); if (t > 0) area++;
     im.data[4 * (j * N + i) + 3] = 255 * t * t * (3 - 2 * t);
   }
   x.putImageData(im, 0, 0);
   return Object.assign(safe, { key, mask: c, area: area / N / N }).mask;
+}
+// "Extended safe range": for each chosen target the known enemy SPAA or SAM site closest to you among those within PATH_WIDE of the missile's way to the target; with none,
+// the target itself. The way is the straight line: the missile turns to the target right after the launch and then flies straight. On the offline map your main airfield stands in for you.
+const PATH_WIDE = 3000;                        // metres to either side. The SPAA fire at munitions that pass within 2 km (their files), the rest is for safety
+function firstThreat(me, tx, tz, P) {          // -> [x, z, metres from me]: who counts for a launch from me at this target
+  const ux = tx - me.x, uz = tz - me.z, L = Math.hypot(ux, uz) || 1; let best = null, bd = Infinity;
+  for (const q of P) {
+    const m = Math.hypot(q[0] - me.x, q[1] - me.z); if (m >= bd) continue;
+    const ahead = ((q[0] - me.x) * ux + (q[1] - me.z) * uz) / L, k = Math.min(ahead, L) / L;
+    if (ahead > 0 && Math.hypot(q[0] - me.x - ux * k, q[1] - me.z - uz * k) <= PATH_WIDE) { bd = m; best = q; }         // also the ones around the target
+  }
+  return best ? [best[0], best[1], bd, best[2]] : [tx, tz, L];
+}
+function launcher() {                          // where you are; on the offline map your main airfield
+  const home = lv.off && M.aa.find(q => q[1] === 'af_main' && q[2] === S.myTeam);
+  return lv.off ? home ? { x: home[3], z: home[4] } : null : player;
+}
+const threats = () => [...knownSpaa(), ...plannedSpaa(), ...enemySams()], openTargets = () => targets().filter(i => !siteOff(i));
+function firstSpaa() {
+  if (!S.sb.r90 || !S.sb.z101 || !M || !REF) return [];
+  const me = launcher(), all = openTargets(); if (!me || !all.length) return [];
+  const P = threats(), out = new Map();
+  for (const id of all) { const [x, z, m, kind] = firstThreat(me, ...siteAt(id), P); out.set([x, z].join(), { x, z, m, kind, from: me }); }
+  return [...out.values()];
+}
+// "Optimal launch point": the place closest to you from which a Kh-69/GB6A can be launched at a chosen target: BEST_KM or more from the target and from the first threat on its way,
+// no summit in the way (Kamchatka) and on the map. Looked for in circles around you, then drawn back towards you as far as it goes.
+const BEST_REST = 1000, BEST_STEP = 1500, BEST_EDGE = 100, BEST_KEEP = 3000, best = { at: 0, key: '', one: [], list: [] };       // one: a point for each target; list: after fusing. edge: metres to spare; keep: a new place must be this much closer than the old one
+const BEST_KM = 91;                            // 1 more than the ring, to have time for the launch
+const FUSE = 10000;                            // launch points closer together than this become one, somewhere between them
+function launchTest(tx, tz, P) {          // -> (x, z, metres to spare) => can it be launched there at this target?
+  let peaks = 0; const h = lv.off ? 1500 : Math.max(HOLD, flight.h || HOLD), v = lv.off ? 280 : Math.max(200, flight.v || 280);
+  return (x, z, spare = BEST_EDGE) => {
+    const far = Math.hypot(tx - x, tz - z), min = BEST_KM * 1000 + spare; if (far < min || far > KH69_REACH || firstThreat({ x, z }, tx, tz, P)[2] < min) return false;
+    if (!PEAK_MAPS.includes(M.map) || !hills.a) return true; if (peaks++ > 120) return false;          // the flight there is worked out only on the map with the summits, and not endlessly often
+    const a = { x, z }, m = Math.hypot(tx - x, tz - z); return !peakOf(kh69Fly(m, v, 0, null, { h, land: landFrom(a, { x: tx, z: tz }, m) }));
+  };
+}
+const onMap = (x, z) => x > REF.minX + 1000 && x < REF.maxX - 1000 && z > REF.minZ + 1000 && z < REF.maxZ - 1000;
+function closestGood(me, good, most) {         // the closest good place around me, within most metres
+  for (let r = BEST_STEP; r < most; r += BEST_STEP) {
+    const n = Math.max(24, Math.min(240, Math.ceil(2 * Math.PI * r / BEST_STEP)));
+    for (let k = 0; k < n; k++) {
+      const a = 2 * Math.PI * k / n, x = me.x + r * Math.sin(a), z = me.z + r * Math.cos(a); if (!onMap(x, z) || !good(x, z)) continue;
+      let lo = r - BEST_STEP, hi = r; for (let i = 0; i < 6; i++) { const q = (lo + hi) / 2, u = me.x + q * Math.sin(a), w = me.z + q * Math.cos(a); if (onMap(u, w) && good(u, w)) hi = q; else lo = q; }
+      return { x: me.x + hi * Math.sin(a), z: me.z + hi * Math.cos(a), m: hi };
+    }
+  }
+  return null;
+}
+function launchPoint(me, tx, tz, P, old) {     // -> { x, z, m } (m = 0: from where you are), or null when there is none on this map
+  if (launchTest(tx, tz, P)(me.x, me.z, old && !old.m ? -BEST_EDGE : 0)) return { x: me.x, z: me.z, m: 0 };
+  const found = closestGood(me, launchTest(tx, tz, P), Math.hypot(REF.maxX - REF.minX, REF.maxZ - REF.minZ));
+  if (old && old.m && onMap(old.x, old.z)) { const m = Math.hypot(old.x - me.x, old.z - me.z); if ((!found || m < found.m + BEST_KEEP) && launchTest(tx, tz, P)(old.x, old.z, 0)) return { x: old.x, z: old.z, m }; }       // no jumping to and fro
+  return found;
+}
+// Points close together become one that works for all of their targets: the good place closest to their middle. Without one they stay apart.
+function fusePoints(list, P, old) {            // list: { id, me, p } -> { ids, me, p }
+  const moving = q => q.p && q.p.m, here = list.filter(q => q.p && !q.p.m), none = list.filter(q => !q.p), out = [], apart = new Set();
+  for (const g of [here, none]) if (g.length) out.push({ id: g[0].id, ids: g.map(q => q.id), me: g[0].me, p: g[0].p });
+  const G = list.filter(moving).map(q => ({ id: q.id, ids: [q.id], me: q.me, p: q.p })), gap = (a, b) => Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z);
+  while (true) {                               // the closest pair first, until none is left
+    let best = null;
+    for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) {
+      const ids = [...G[i].ids, ...G[j].ids], before = old.some(o => ids.every(k => o.ids.includes(k))), m = gap(G[i], G[j]);          // once together, they part a little later
+      if (m < FUSE * (before ? 1.4 : 1) && !apart.has(ids.join()) && (!best || m < best.m)) best = { i, j, m, ids };
+    }
+    if (!best) break;
+    const a = G[best.i], b = G[best.j], n = a.ids.length, k = b.ids.length, me = a.me, tests = best.ids.map(id => launchTest(...siteAt(id), P)), all = (x, z, spare) => tests.every(t => t(x, z, spare));
+    const c = { x: (a.p.x * n + b.p.x * k) / (n + k), z: (a.p.z * n + b.p.z * k) / (n + k) }, last = old.find(o => o.p && o.p.m && o.ids.length === best.ids.length && best.ids.every(q => o.ids.includes(q)));
+    const at = last && Math.hypot(last.p.x - c.x, last.p.z - c.z) < 2 * BEST_KEEP && all(last.p.x, last.p.z, 0) ? last.p : onMap(c.x, c.z) && all(c.x, c.z) ? c : closestGood(c, all, 1.5 * FUSE);
+    if (!at) { apart.add(best.ids.join()); continue; }
+    G.splice(best.j, 1); G[best.i] = { id: a.id, ids: best.ids, me, p: { x: at.x, z: at.z, m: Math.max(1, Math.hypot(at.x - me.x, at.z - me.z)) } };
+  }
+  return [...out, ...G];
+}
+function launchPoints() {
+  if (!S.sb.r90 || !S.sb.best || !M || !REF) return best.list = [];
+  const me = launcher(), all = openTargets(), now = performance.now(), key = [M.map, M.variant, S.era, S.myTeam, !!lv.off, ...all, ...offList()].join(); if (!me || !all.length) return best.list = [];
+  if (best.key === key && now - best.at < BEST_REST) return best.list;
+  const P = threats(), old = best.key === key ? best.one : [], one = all.map(id => ({ id, me, p: launchPoint(me, ...siteAt(id), P, old.find(q => q.id === id)?.p) }));
+  return Object.assign(best, { at: now, list: fusePoints(one, P, best.key === key ? best.list : []), key, one }).list;
 }
 function stripeTile(P) {                       // one stripe green, one empty, both equally wide
   const c = document.createElement('canvas'); c.width = c.height = P; const x = c.getContext('2d'); x.fillStyle = '#35e06a';
@@ -525,6 +711,21 @@ function guardOf(i) {
   return M.guardOf[i];
 }
 const guardHidden = (i, d) => { const g = guardOf(i); return g >= 0 && m2px(1000) < GUARD_ZOOM * d && siteVisible(M.sites[g]) && !siteOff(g); };
+// A site whose angle is not known yet: grey squares in the pattern of the site, not turned, on two bands: each vehicle stands somewhere on its band
+const UNKNOWN_COL = '#8d959a';
+function siteBands(g, x, y, r, d) {
+  for (const test of [q => q === 'launcher', q => q !== 'launcher']) {
+    const far = g.v.filter(q => test(q[2])).map(q => Math.hypot(...q.place)); if (!far.length) continue;
+    ctx.beginPath(); ctx.arc(x, y, m2px(Math.max(...far) + 6), 0, 7); ctx.arc(x, y, m2px(Math.min(...far) - 6), 7, 0, true); ctx.save(); ctx.globalAlpha *= 0.2; ctx.fillStyle = UNKNOWN_COL; ctx.fill('evenodd'); ctx.restore();
+  }
+  for (const { place: [u, w] } of g.v) { shape('tracker_radar', x + m2px(u), y - m2px(w), r); ctx.fillStyle = UNKNOWN_COL; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.2 * d, r * 0.12); ctx.stroke(); }
+}
+// The yellow glow around an enemy site whose layout is known
+function siteAura(x, y, r, d) {
+  const R = r + 26 * d, g = ctx.createRadialGradient(x, y, Math.max(0, r - 12 * d), x, y, R);
+  g.addColorStop(0, '#ffe14d00'); g.addColorStop(0.3, '#ffe14dcc'); g.addColorStop(1, '#ffe14d00');
+  ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fillStyle = g; ctx.fill();
+}
 let nameLater = [];                            // names of the chosen sites: drawn after the yellow lines, so that no line crosses them
 function drawOverlay() {
   const d = view.d, era = S.era;
@@ -573,9 +774,10 @@ function drawOverlay() {
     const enemy = s[2] !== S.myTeam, dead = siteOff(i), side = dead ? '#777e82' : enemy ? '#ff5248' : '#4da3ff', tint = dead ? '#4b5154' : TYPE_COL[s[1]];
     if (dead) ctx.globalAlpha = 0.75;
     let [x, y] = w2s(s[3], s[4]), top = 11 * SITE_SCALE * d;
+    if (enemy && !dead && s[1] !== 'ews' && SP[i].v.length && !SP[i].lost) siteAura(x, y, siteRadius(i, d), d);
     if (expanded[i]) {
       const vr = iconSize(SP[i].gap, d);
-      for (const v of SP[i].v) {
+      if (SP[i].lost) siteBands(SP[i], x, y, vr, d); else for (const v of SP[i].v) {
         const [vx, vy] = w2s(v[3], v[4]);
         shape(v[2], vx, vy, vr); ctx.fillStyle = side; ctx.fill(); ctx.strokeStyle = dead ? '#c5cbce' : '#fff'; ctx.lineWidth = Math.max(1.2 * d, vr * 0.12); ctx.stroke();
       }
@@ -604,7 +806,21 @@ function hud() {                               // only while waiting for a match
   const h = `<b>${t}</b><br><span class="dim">${M ? tr(M.label) + (S.swapped ? tr(' (mirrored)') : '') : ''} · ${eraLabel(S.era)}<br>Norm Mapa ${VERSION.replace('-', ' ')}</span>${newTag() ? ` · <b>${tr('{0} is available', newTag().slice(1))}</b>` : ''}`;
   if (h !== hudText) $('hud').innerHTML = hudText = h;
 }
+// Presets for what is shown on the map. "Default" ('') is what you set yourself: every change made while it is on belongs to it. Another preset puts it aside in
+// S.before and Default brings it back; changes made while the other one is on last until you leave it.
+const PRESETS = { hunt: { unitsOn: { ally: false, enemy: false }, all: { on: false }, show: { lr: true, sr: true, ews: true, veh: true, aa: false, aaRng: false, fr: false } } };
+const SEEN_SHOW = ['lr', 'sr', 'ews', 'aa', 'aaRng', 'fr', 'veh', 'rng', 'det', 'lbl'];
+const ownView = () => JSON.parse(JSON.stringify({ unitsOn: S.unitsOn, units: S.units, all: S.all, show: Object.fromEntries(SEEN_SHOW.map(k => [k, S.show[k]])) }));
+const setView = p => { for (const part in p) for (const k in p[part]) { if (typeof p[part][k] === 'object') Object.assign(S[part][k], p[part][k]); else S[part][k] = p[part][k]; } };
+function choosePreset(id) {
+  if (!S.preset && !id) return;
+  if (!S.preset) S.before = ownView();
+  setView(S.before || {}); if (id) setView(PRESETS[id]); else S.before = null;
+  S.preset = id; save(); syncButtons(); loadPlanned();
+}
 function syncButtons() {
+  if (S.preset && !PRESETS[S.preset]) S.preset = '';
+  for (const e of document.querySelectorAll('[data-preset]')) e.setAttribute('aria-pressed', e.dataset.preset === (S.preset || ''));
   $('bSwap').textContent = tr('Sides: ') + tr(S.swapped ? 'mirrored' : 'standard') + (side.manual ? tr(' (manual)') : side.team ? tr(' (auto)') : ''); $('bSwap').setAttribute('aria-pressed', S.swapped);
   $('bTeam').textContent = tr(S.myTeam === 1 ? 'Redfor' : 'Bluefor'); $('bTeam').className = S.myTeam === 1 ? 'red' : 'blue';       // team 1 owns the S-300, team 2 the NATO SAMs
   for (const [k, id] of [['lr', 'kLr'], ['sr', 'kSr'], ['ews', 'kEws'], ['aa', 'kAa'], ['aaRng', 'kAaRng'], ['fr', 'kFr'], ['veh', 'kVeh'], ['rng', 'kRng'], ['det', 'kDet'], ['lbl', 'kLbl'], ['me', 'kMe'], ['poi', 'kPoi'], ['focus', 'kFocus'], ['track', 'kTrack'], ['fuel', 'kFuel'], ['homeLine', 'kHome']]) $(id).checked = S.show[k];
@@ -639,7 +855,7 @@ async function pollGame() {
       if (player) { lv.last = player; shotLog.push({ t: performance.now(), ...player }); if (shotLog.length > 40) shotLog.shift(); }
       turnedAway();
       heatTracks();
-      sideFromGame();
+      sideFromGame(); noteSpaa();
     } catch { player = null; game.ok = false; game.info = null; }
   } else { player = null; game.ok = false; }
   setTimeout(pollGame, game.ok ? 250 : 1000);
@@ -811,6 +1027,7 @@ function drawPlanned(d) {
   const on = (t, kind) => unitOn(who(t), kind), seen = (x, y, m) => x > -m && y > -m && x < W + m && y < H + m;
   // what the game lists right now
   const live = game.objs.filter(o => Number.isFinite(o.x) && Number.isFinite(o.y)).map(o => ({ ...gameXZ(o.x, o.y), kind: gameKind(o), who: isEnemy(o) ? 'enemy' : 'ally', building: isBuilding(o) }));
+  for (const q of lostShips()) live.push({ x: q.x, z: q.z, kind: 'ship', who: 'enemy' });          // its route is enough here too
   const houses = live.filter(l => l.building);
   const listed = (x, z, t, kind, m) => live.some(l => l.kind === kind && l.who === who(t) && Math.hypot(l.x - x, l.z - z) < m);
   const sailing = (q, t) => live.some(l => l.kind === 'ship' && l.who === who(t) && q.some((_, i) => {        // a listed ship within 2 km of this route
@@ -898,7 +1115,8 @@ function drawKeys() {
     c.width = Math.round(W * d); c.height = Math.round(H * d); c.style.width = W + 'px'; c.style.height = H + 'px';
     const x = c.getContext('2d');
     if (c.dataset.zone === 'stripes') { x.beginPath(); x.roundRect(2 * d, 4 * d, 18 * d, 14 * d, 3 * d); x.clip(); x.fillStyle = x.createPattern(stripeTile(Math.round(8 * d)), 'repeat'); x.fillRect(0, 0, c.width, c.height); }
-    else { x.beginPath(); x.arc(11 * d, 11 * d, 7 * d, 0, 2 * Math.PI); x.strokeStyle = '#ffe14d'; x.lineWidth = 2 * d; x.stroke(); }
+    else if (c.dataset.zone === 'point') { x.beginPath(); x.moveTo(11 * d, 3 * d); x.lineTo(19 * d, 11 * d); x.lineTo(11 * d, 19 * d); x.lineTo(3 * d, 11 * d); x.closePath(); x.strokeStyle = BEST_COL; x.lineWidth = 2 * d; x.stroke(); x.beginPath(); x.arc(11 * d, 11 * d, 2 * d, 0, 7); x.fillStyle = BEST_COL; x.fill(); }
+    else { x.beginPath(); x.arc(20 * d, 11 * d, 14 * d, Math.PI - 0.7, Math.PI + 0.7); x.strokeStyle = '#ffe14d'; x.lineWidth = 2 * d; x.stroke(); }
   }
 }
 // Water or land, read from the map picture (checked against the mission files: all ship routes are water, no ground position is).
@@ -935,7 +1153,7 @@ function nameVague(units, all) {               // units: { o, x, z } of the unna
     let t = uj.get(j); if (!t) vague.push(t = { x0: u.x, z0: u.z, t0: now, moved: false, launcher: false });
     Object.assign(t, { x: u.x, z: u.z, t: now }); if (Math.hypot(u.x - t.x0, u.z - t.z0) > 40) t.moved = true;
     const light = /^lighttank$/i.test(u.o.icon || ''), set = (icon, more) => Object.assign(u.o, { icon }, more);
-    const site = closest(M.V[S.era], u.x, u.z, 3, 4, 60); if (site && !t.moved) return set(M.sites[site.q[0]][1] === 'ews' ? 'EWR' : site.q[2] === 'launcher' ? 'SiteLauncher' : 'SiteRadar', { site: site.q[0] });
+    const site = closest(standing(), u.x, u.z, 3, 4, 20); if (site && !t.moved) return set(M.sites[site.q[0]][1] === 'ews' ? 'EWR' : site.q[2] === 'launcher' ? 'SiteLauncher' : 'SiteRadar', { site: site.q[0] });
     if (plan && !t.moved) {
       const b = closest(plan.B, u.x, u.z, 2, 3, light ? 40 : 100), v = closest(plan.V[S.era] || [], u.x, u.z, 3, 4, 40);
       if (b && !(v && v.m < b.m)) return set('Structure');
@@ -956,12 +1174,12 @@ function markRear(units) {
   for (const u of units) {
     if (stood.old && !stood.old.some(q => Math.hypot(q[0] - u.x, q[1] - u.z) < 10)) continue;           // on the move
     const same = t => (t === S.myTeam) !== isEnemy(u.o);
-    const a = M.AV && closest(M.AV[S.era] || [], u.x, u.z, 2, 3, 100), v = closest(M.V[S.era] || [], u.x, u.z, 3, 4, 60);
+    const a = M.AV && closest(M.AV[S.era] || [], u.x, u.z, 2, 3, 100), v = closest(standing(), u.x, u.z, 3, 4, 20);
     if ((a && same(M.aa[a.q[0]][2])) || (v && same(M.sites[v.q[0]][2]))) u.o.rear = true;
   }
 }
 function tidyObjects(objs) {
-  const out = sortObjects(objs), ground = out.filter(o => gameKind(o) === 'ground' || gameKind(o) === 'ad').map((o, i) => ({ o, ...gameXZ(o.x, o.y) }));
+  noteTurns(objs); const out = sortObjects(objs), ground = out.filter(o => gameKind(o) === 'ground' || gameKind(o) === 'ad').map((o, i) => ({ o, ...gameXZ(o.x, o.y) }));
   const unknown = ground.filter(u => gameKind(u.o) === 'ground' && !NAMED.has(String(u.o.icon || '').toLowerCase()));
   if (unknown.length && M.V[S.era]) nameVague(unknown, ground);
   markRear(ground.filter(u => gameKind(u.o) === 'ad'));
@@ -989,6 +1207,7 @@ function realAirfield(o) {
 function drawGameObjects(d) {
   ctx.save(); ctx.lineJoin = 'round';
   const shown = M.sites.map((q, i) => q[1] !== 'ews' && siteVisible(q) && siteSpread(S.era)[i]).filter(g => g && g.v.length);
+  if (unitOn('enemy', 'ship')) for (const q of lostShips()) { ctx.globalAlpha = 0.55; const [x, y] = w2s(q.x, q.z); unitSymbol('ship', x, y, q.icon, q.dx, q.dy, '#fa0C00', d); ctx.globalAlpha = 1; }      // out of sight: fainter, where it was last
   for (const o of game.objs) {
     const kind = gameKind(o), col = gameColour(o);
     if (kind === 'me' || !unitOn(isEnemy(o) ? 'enemy' : 'ally', kind)) continue;
@@ -1184,13 +1403,16 @@ function soundNote() {                         // browsers keep a page silent un
   const quiet = S.sb.cue && S.sb.cueSnd && !(navigator.userActivation ? navigator.userActivation.hasBeenActive : true);
   $('sndNote').hidden = !quiet;
 }
+// The rings the cue works for: the ones that are switched on, and the one of the munition chosen in the tracker while that is on.
+const trackRing = () => S.show.track ? (CRUISE[S.mun] ? 'r90' : SUB_OF[S.mun]) : '';
+const cueOn = key => S.sb.cue && (S.sb[key] || trackRing() === key);
 function launchZones(goals, v) {               // goals: [id, aim, far]; far: how far each bomb gets from here, down to the height of that target
   const now = performance.now(), seen = new Set(), next = new Map();          // next: ring -> the closest target you can launch at now, the one the arcs point at
   if (S.sb.cue) for (const [id, p, far] of goals) for (const [key, km] of RINGS) {
-    if (!S.sb[key]) continue;
+    if (!cueOn(key)) continue;
     const k = id + '|' + key, R = km * 1000; let z = cueZone.get(k); seen.add(k);
     if (!z || Math.hypot(z.x - p.x, z.z - p.z) > 300) cueZone.set(k, z = { said: 0, last: -1e9, since: -1e9 });
-    const own = GLIDE.filter(b => SUB_OF[b.key] === key), use = own.some(b => S.sb[b.key]) ? own.filter(b => S.sb[b.key]) : own;
+    const own = GLIDE.filter(b => SUB_OF[b.key] === key), ticked = own.filter(bombOn), picked = own.filter(b => S.show.track && b.key === S.mun), use = ticked.length ? ticked : picked.length ? picked : own;
     const close = v * Math.cos(p.off * Math.PI / 180);
     if (p.m > R + CUE_LEAD + 1000 || p.m < R - 1000) z.said = 0;                       // well outside: the next approach counts again
     Object.assign(z, { x: p.x, z: p.z, in: p.m <= R + CUE_LEAD && p.m >= R && p.off <= 45, left: (p.m - R) / Math.max(close, 1), ok: !own.length || use.some(b => far[b.key] >= p.m), short: own.length > 0 && !use.some(b => far[b.key] >= Math.min(p.m, R + CUE_LEAD)) });       // short: from this height and speed the bomb would not get there, the arcs turn red
@@ -1204,18 +1426,20 @@ function launchZones(goals, v) {               // goals: [id, aim, far]; far: ho
 launchZones.last = -1e9;
 const NO_REACH = '#ff4d42', tooShort = z => !!z && z.short && performance.now() - flight.at < 3000;
 const zoneRows = id => performance.now() - flight.at > 3000 ? [] : RINGS.map(r => [r, cueZone.get(id + '|' + r[0])]).filter(q => q[1] && q[1].in)
-  .map(([[, km, name, col], z]) => z.ok ? [tr('LAUNCH in {0}', timeText(z.left)), '#5dff6e'] : [tr('{0}: {1} in {2} · out of reach from here', nm(name), tr('{0} km', km), timeText(z.left)), NO_REACH]);
+  .map(([[, km, name, col], z]) => z.ok ? [tr('LAUNCH TILL {0}', timeText(z.left)), '#5dff6e'] : [tr('{0}: {1} in {2} · out of reach from here', nm(name), tr('{0} km', km), timeText(z.left)), NO_REACH]);
 function zonePulse(id, x, y, d) {              // green rings run outwards for a few seconds when the cue starts
   for (const [key] of RINGS) {
     const z = cueZone.get(id + '|' + key), age = z && z.in && z.ok ? (performance.now() - z.since) / 1000 : 9; if (age >= 5) continue;
     const f = age % 1; ctx.beginPath(); ctx.arc(x, y, (14 + 30 * f) * d, 0, 7); ctx.strokeStyle = `rgba(80,255,130,${1 - f})`; ctx.lineWidth = 4 * d; ctx.stroke(); lv.dirty = true;
   }
 }
-const cueText = q => q.far ? (q.hit === null ? tr('out of reach') : tr('hits in {0}', q.hits.map(t => t === null ? '–' : timeText(t)).join(' / '))) : q.ok ? tr(q.edge ? 'in range (edge) · hits in {0}' : 'IN RANGE · hits in {0}', timeText(q.hit)) : q.wait < 3600 ? tr('in range in {0}', timeText(q.wait)) : tr('out of reach');
+const cruisePick = () => S.show.track ? ['r90', 'gb6a'].indexOf(S.mun) : -1;       // the missile chosen in the munition tracker: only its name and time are shown then; -1: both
+const cueHits = q => cruisePick() < 0 ? q.hits : [q.hits[cruisePick()]];
+const cueText = q => q.far ? (q.hit === null || cueHits(q).every(t => t === null) ? tr('out of reach') : tr('hits in {0}', cueHits(q).map(t => t === null ? '–' : timeText(t)).join(' / '))) : q.ok ? tr(q.edge ? 'in range (edge) · hits in {0}' : 'IN RANGE · hits in {0}', timeText(q.hit)) : q.wait < 3600 ? tr('in range in {0}', timeText(q.wait)) : tr('out of reach');
 const cruiseOn = () => S.sb.r90 || (S.show.track && !!CRUISE[S.mun]), peakRow = cue => cruiseOn() && cue.r90 && cue.r90.peak ? [[tr('Cruise missile: mountain in the way'), NO_REACH]] : [];
-const cueRows = (cue = flight.cue) => [...GLIDE.filter(bombOn).map(b => [b.key, b.name, b.col]), ...(S.sb.r90 ? [['r90', 'Kh-69/GB6A', '#ffb35c']] : [])].filter(q => cue[q[0]] && !cue[q[0]].turn);       // a bomb needs you to point at the target first
+const cueRows = (cue = flight.cue) => [...GLIDE.filter(bombOn).map(b => [b.key, b.name, b.col]), ...(cruiseOn() ? [['r90', ['Kh-69', 'GB6A'][cruisePick()] || 'Kh-69/GB6A', '#ffb35c']] : [])].filter(q => cue[q[0]] && !cue[q[0]].turn);       // a bomb needs you to point at the target first
 // ---- new versions: only a notice, with a link to the release page. The link is made here, nothing but the number comes from GitHub
-const VERSION = '?v=1.01'.slice(3), RELEASE_PAGE = 'https://github.com/MykaVonK/Norm-Map/releases';
+const VERSION = '?v=1.03'.slice(3), RELEASE_PAGE = 'https://github.com/MykaVonK/Norm-Map/releases';
 const isTag = t => /^v?\d{1,4}(\.\d{1,4}){1,3}$/.test(t);
 function newer(tag, own = VERSION) {           // "v0.27" against "0.26" or "0.26-dev"; the finished 0.26 is newer than 0.26-dev
   if (!isTag(tag)) return false;
@@ -1255,9 +1479,11 @@ const track = { last: null, at: 0, note: '', off: '', wait: false, no: 0 };
 //  - dropped too early or too late: it still counts, and is shown to fall short or to miss;
 //  - you turn away from them or dive: the one press was meant for them as well, so they become solid (turnedAway);
 //  - you press again instead: the first press was for the closest one only. The ghosts are thrown away and the next target gets its own launch.
+const SAME_RUN = 180000;                       // ms: launches further apart than this belong to different runs
 const CONE = 45, sameSpot = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) < 300;
 function fireShot(ago) {                       // ago: seconds since the key went down
   const at = performance.now() - ago * 1000, say = (t, ...v) => { track.note = [t, ...v]; trackNote(); };
+  if (!S.mun) { say('No munition is chosen, so the launch key does nothing.'); return; }
   if (!lv.shown || !player || performance.now() - flight.at > 3000) { say('Key pressed, but you are not flying.'); return; }
   const from = shotLog.filter(q => q.t <= at).pop() || shotLog[0]; if (!from) return;
   const n = Math.hypot(from.dx, from.dy) || 1, on = Math.max(0, Math.min(2, (at - from.t) / 1000)) * flight.v, me = { x: from.x + from.dx / n * on, z: from.z - from.dy / n * on };
@@ -1270,17 +1496,20 @@ function fireShot(ago) {                       // ago: seconds since the key wen
   const cone = CRUISE[S.mun] ? 180 : CONE;
   all.sort((a, b) => a.deg <= cone && b.deg <= cone ? a.m - b.m : a.deg - b.deg);
   for (let i = shots.length - 1; i >= 0; i--) if (shots[i].wait) shots.splice(i, 1);           // pressed again before turning away
-  const sure = g => shots.some(e => !e.done && sameSpot(e, g) && !(e.guess && at - e.at < 60000)), ahead = all.filter(g => g.deg <= cone);
+  // a target counts as served only by a munition launched since you chose it, and not long ago: one still on its way from an earlier run does not stop a new launch
+  const since = id => (typeof id === 'string' ? marks.find(e => e.id === id) : typeof id === 'number' ? lv.sites.find(e => e.map === M.map && e.variant === M.variant && e.name === M.sites[id][0]) : null)?.t || 0;
+  const served = (e, g) => !e.done && sameSpot(e, g) && e.at >= since(g.id) && at - e.at < SAME_RUN;
+  const sure = g => shots.some(e => served(e, g) && !(e.guess && at - e.at < 60000)), ahead = all.filter(g => g.deg <= cone);
   const g = all.find(q => !sure(q)) || ahead[0];
   if (!g) { say('Key pressed, but every chosen target already has a munition and none is ahead of you.'); return; }
-  for (let i = shots.length - 1; i >= 0; i--) if (shots[i].guess && !shots[i].done && sameSpot(shots[i], g)) shots.splice(i, 1)[0].gone = true;          // it was only assumed: this press is the real one
+  for (let i = shots.length - 1; i >= 0; i--) if (shots[i].guess && served(shots[i], g)) shots.splice(i, 1)[0].gone = true;          // it was only assumed: this press is the real one
   const main = makeShot(g, me, at); shots.push(main);
   // pressed while already turning away: then the others are looked for around the direction of the first target instead of the nose
   const group = g.deg <= cone ? ahead : all.filter(q => Math.abs(turnTo(q.off - g.off)) <= CONE * Math.PI / 180);
-  const more = group.filter(q => q !== g && !shots.some(e => !e.done && sameSpot(e, q))).map(q => makeShot(q, me, at)).filter(q => !q.short || main.short || q.reach * 1.3 >= q.m);      // a bit too early is fine, hopelessly far is not meant
+  const more = group.filter(q => q !== g && !shots.some(e => served(e, q))).map(q => makeShot(q, me, at)).filter(q => !q.short || main.short || q.reach * 1.3 >= q.m);      // a bit too early is fine, hopelessly far is not meant
   for (const q of more) { Object.assign(q, { wait: true, nose, climb: climbNow() }); shots.push(q); }
   while (shots.length > 40) shots.shift();
-  huntShot([[main, g.id], ...more.map(q => [q, (all.find(e => sameSpot(e, q)) || {}).id])].filter(q => q[1] !== undefined), targets()); alarm.shot = performance.now();
+  huntShot([[main, g.id], ...more.map(q => [q, (all.find(e => sameSpot(e, q)) || {}).id])].filter(q => q[1] !== undefined)); alarm.shot = performance.now();
   if (main.short) say(main.late ? '{0} launched at {1}: too late, it will probably miss.' : '{0} launched at {1}: too early, it will probably fall short.', MUN[S.mun], g.name);
   else if (more.length) say('{0} launched at {1}, hits in {2}. If you turn away or dive without pressing again, it also counts for: {3}.', MUN[S.mun], g.name, timeText(main.end), more.map(q => q.name).join(', '));
   else say('{0} launched at {1}, hits in {2}.', MUN[S.mun], g.name, timeText(main.end));
@@ -1309,7 +1538,7 @@ function turnedAway() {                        // with every new position: do th
     const top = Math.max(...heights.filter(e => e.t >= q.at && now - e.t <= 6000).map(e => e.h), 0);
     const dived = fresh && ((climb <= -15 && climb <= q.climb - 15) || (top - flight.h >= 400 && climb <= q.climb - 10));
     q.turn = turned ? q.turn || now : 0; q.dive = dived ? q.dive || now : 0;
-    if ((q.turn && now - q.turn > hold) || (q.dive && now - q.dive > 900)) { q.wait = false; q.guess = true; shown.push(q); }
+    if ((q.turn && now - q.turn > hold) || (q.dive && now - q.dive > 900)) { q.wait = false; q.guess = true; q.solid = now; shown.push(q); }
   }
   if (shown.length) { track.note = [shown[0].turn ? 'You turned away: {0} also counted for {1}.' : 'You dived: {0} also counted for {1}.', MUN[shown[0].mun], shown.map(q => q.name).join(', ')]; trackNote(); }
 }
@@ -1338,7 +1567,7 @@ async function pollKey() {
 function trackNote() {
   $('bKey').textContent = track.wait ? tr('Press a key…') : S.key ? tr(S.key.name) : tr('Not set'); $('bKey').toggleAttribute('data-wait', track.wait);
   $('trackNote').textContent = track.wait ? tr('Press the key you launch with in the game, or a mouse button. Esc: cancel.') : track.off ? tr(track.off)
-    : !S.key ? tr('Set the key you launch bombs and missiles with in the game.') : track.note ? tr(track.note[0], ...track.note.slice(1).map(q => nm(tr(q)))) : tr('Choose a target on the map and press the launch key when you launch. Norm Mapa looks at this one key only.');
+    : !S.key ? tr('Set the key you launch bombs and missiles with in the game.') : !S.mun ? tr('No munition is chosen, so the launch key does nothing.') : track.note ? tr(track.note[0], ...track.note.slice(1).map(q => nm(tr(q)))) : tr('Choose a target on the map and press the launch key when you launch. Norm Mapa looks at this one key only.');
   $('bShots').hidden = !shots.some(q => !q.wait);
 }
 const KEY_NAMES = { Space: 'Space', Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' };
@@ -1413,7 +1642,7 @@ const GHOST = 0.35;                            // how solid a munition is that o
 // The mountain alarm: a red line from you to the spot, flashing for 5 s, then 15 s of rest, until you launch or no mountain is in the way any more.
 const ALARM_ON = 5000, ALARM_REST = 15000, alarm = { at: 0, seen: 0, shot: -1e9, quiet: false };
 function peakAhead() {                         // the closest such spot of your chosen targets and the point of interest
-  if (!player || performance.now() - flight.at > 3000 || (S.show.track && !CRUISE[S.mun])) return null;       // with a bomb selected in the munition tracker there is nothing to warn about
+  if (!player || performance.now() - flight.at > 3000 || (S.show.track && S.mun && !CRUISE[S.mun])) return null;       // with a bomb selected in the munition tracker there is nothing to warn about
   const all = [flight.cue, ...chosenSites().filter(i => !siteOff(i)).map(i => flight.sites.get(i)), ...chosenMarks().map(i => flight.sites.get(i))].filter(q => q && peakRow(q).length).map(q => q.r90.peak);
   return all.sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0] || null;
 }
@@ -1496,7 +1725,7 @@ function dropAway(q) {                         // gone from the list, from the m
 $('bDrops').onclick = () => { S.dropsShut = !S.dropsShut; save(); $('bDrops').blur(); drawDrops(); };
 setInterval(drawDrops, 250);
 function munButtons() { $('selMun').value = S.mun; $('munBar').hidden = !S.show.track; for (const b of document.querySelectorAll('#munBar button')) { b.setAttribute('aria-pressed', b.dataset.mun === S.mun); b.style.setProperty('--c', MUN_COL[b.dataset.mun]); } }
-function setMun(m) { S.mun = m; save(); munButtons(); lv.dirty = true; }
+function setMun(m) { S.mun = m; save(); munButtons(); trackNote(); lv.dirty = true; }
 
 // ---- fuel to get home: fuel left and burned (over up to 20 s, starting again when the use changes) from the game's local data, nearest friendly airfield from its map
 const fuel = { log: [], kg: 0, burn: 0, home: null, state: '' };
@@ -1604,9 +1833,9 @@ function heatMatch(now) {                      // pair log entries with vanished
 // The battle log is no help: it leaves out kills that happen seconds apart. So the munitions of the tracker are used, and one is enough: a salvo of several
 // is one press of the launch key in the game, so the tracker cannot know how many there were. That is a guess: one that missed or was shot down counts as well.
 // Airfields take far more than one bomb and never turn grey.
-const LET_GO = 20000;                          // ms after the last launch
-const hunt = { list: [], wrecks: [], past: [], go: 0, ids: new Set() };
-function huntReset() { hunt.list.length = 0; hunt.wrecks.length = 0; hunt.past.length = 0; hunt.go = 0; hunt.ids.clear(); advNote(); }
+const LET_GO = 20000;                          // ms after the launch
+const hunt = { list: [], wrecks: [], past: [], free: [] };          // free: launches whose targets are still to be let go
+function huntReset() { hunt.list.length = 0; hunt.wrecks.length = 0; hunt.past.length = 0; hunt.free.length = 0; advNote(); }
 function countHits() {
   if (!M || !hunt.list.length) return;
   const now = performance.now();
@@ -1624,13 +1853,20 @@ function countHits() {
     hunt.past.push(shot.name); if (hunt.past.length > 5) hunt.past.shift(); advNote(); lv.dirty = true; return false;
   });
 }
-function huntShot(list, ids) {                 // after a launch: remember what was attacked, and let the targets go a little later
+function huntShot(list) {                 // after a launch: remember what was attacked, and let the targets go a little later
   for (const [shot, id] of list) hunt.list.push({ shot, id, key: M.map + M.variant }); if (hunt.list.length > 80) hunt.list.splice(0, hunt.list.length - 80);
-  for (const id of ids) hunt.ids.add(id); hunt.go = performance.now() + LET_GO;
+  for (const [shot, id] of list) hunt.free.push({ shot, id });
 }
-setInterval(() => {                            // counts what has come down; only the targets that were chosen at the launch are let go, not those you chose since
-  countHits(); if (!hunt.go || performance.now() < hunt.go) return;
-  hunt.go = 0; const ids = new Set(hunt.ids); hunt.ids.clear(); if (!S.letGo || !M) return;
+setInterval(() => {                            // counts what has come down, and lets targets go: each one LET_GO after a munition is really on its way to it.
+  countHits(); if (!hunt.free.length) return;  // A target with only a ghost stays chosen: you may still be flying to its launch point.
+  const now = performance.now(), ids = new Set();
+  hunt.free = hunt.free.filter(({ shot, id }) => {
+    if (shot.gone || (shot.wait && !shots.includes(shot))) return false;          // removed, or thrown away because you pressed again
+    if (shot.wait || now < (shot.solid || shot.at) + LET_GO) return true;
+    ids.add(id); return false;
+  });
+  for (const q of hunt.free) if (!q.shot.wait) ids.delete(q.id);                    // a newer one is on its way there: that one counts
+  if (!ids.size || !S.letGo || !M) return;
   const names = new Set([...ids].filter(i => typeof i === 'number').map(i => M.sites[i] && M.sites[i][0]));
   lv.sites = lv.sites.filter(q => !(q.map === M.map && q.variant === M.variant && names.has(q.name)));
   for (let i = marks.length - 1; i >= 0; i--) if (ids.has(marks[i].id)) marks.splice(i, 1);
@@ -1758,18 +1994,18 @@ async function pollFlight() {                  // height and speed from the game
       const goals = [...(p ? [{ p, old: flight.cue, cue: {} }] : []), ...targets().map(i => ({ i, p: aimAt(...siteAt(i)), old: flight.sites.get(i), cue: {} }))]; flight.ring = {};
       for (const g of goals) { g.base = ground(g.p.x, g.p.z); g.far = {}; }
       for (const b of GLIDE) {
-        const key = SUB_OF[b.key]; flight.reach[b.key] = null; if (!S.sb[key]) continue;
+        const key = SUB_OF[b.key]; flight.reach[b.key] = null; if (!S.sb[key] && !cueOn(key)) continue;
         const far = glideFly(b, H, v, flight.vy);
         for (const g of goals) g.far[b.key] = g.base > 20 ? glideFly(b, H, v, flight.vy, 0, 0, null, g.base).m : far.m;         // a target on a hill is reached from less far away
         if (key !== 'r65' || S.sb[b.key]) (flight.ring[key] ||= []).push([b.name, upTo(b, far, RINGS.find(r => r[0] === key)[1] * 1000)]);          // the SDB ring stands for two bombs: only the ones you ticked
-        if (!S.sb[b.key]) continue;
+        if (!bombOn(b)) continue;
         flight.reach[b.key] = far.m > REACH_MAX ? { m: REACH_MAX, s: upTo(b, far, REACH_MAX) } : far;
         for (const g of goals) {                                 // with the turn towards a target off your nose
           const lim = Math.min(g.far[b.key], REACH_MAX), fly = g.p.m <= lim ? glideFly(b, H, v, flight.vy, g.p.m, g.p.off * Math.PI / 180, null, g.base) : null, hits = fly && fly.miss <= 500;
           g.cue[b.key] = launchCue(g.old, b.key, g.p, fly && !hits ? Math.max(0, g.p.m - fly.miss) : lim, hits ? fly.s : null, v);
         }
       }
-      flight.ring.r90 = [['Kh-69', kh69Time(90000, v, H, KH69)], ['GB6A', kh69Time(90000, v, H, GB6A)]];
+      flight.ring.r90 = [['Kh-69', kh69Time(90000, v, H, KH69)], ['GB6A', kh69Time(90000, v, H, GB6A)]].filter((q, i) => cruisePick() < 0 || i === cruisePick());
       if (cruiseOn()) for (const g of goals) g.cue.r90 = launchCue(g.old, 'r90', g.p, KH69_REACH, [KH69, GB6A].map(w => kh69Fly(g.p.m, v, g.p.side * Math.PI / 180, null, { h: H, land: landFrom(player, g.p, g.p.m), w })), v);
       launchZones(goals.filter(g => g.i === undefined || !siteOff(g.i)).map(g => [g.i === undefined ? 'poi' : g.i, g.p, g.far]), v);
       flight.cue = p ? goals[0].cue : {}; flight.sites = new Map(goals.filter(g => g.i !== undefined).map(g => [g.i, g.cue])); flight.poi = p; readFuel(parseFloat(q['Mfuel, kg']), v);
@@ -1818,7 +2054,7 @@ function drawInterest(d) {                     // your point of interest: the co
   rows.forEach(([t, col], i) => label(t, x + R + 7 * d, y + (i * 15 - 2) * d, 13 * d, col, 700, 'left'));
 }
 const kmText = m => tr('{0} km', m < 9950 ? (m / 1000).toFixed(1).replace('.', (1.5).toLocaleString(LANGS[S.lang][1])[1]) : Math.round(m / 1000));
-const maxSpan = () => Math.max(mapSize() * 1.04, S.sb.r90 && S.sb.z101 && M && chosenSites().length ? SAFE_KM * 2150 : 0, ...RINGS.filter(r => S.sb[r[0]]).map(r => r[1] * 2150));
+const maxSpan = () => Math.max(mapSize() * 1.04, ...RINGS.filter(r => S.sb[r[0]] || cueOn(r[0])).map(r => r[1] * 2150));
 const minSpan = () => mapSize() / 200;          // the deepest zoom seen in the game (199x)
 // The text of a ring goes to the visible part of it that is closest to the middle of the window, so it follows the view,
 // but not on top of another ring's text. home: where it sits when all parts are equally close; centre, wide: for an arc, its
@@ -1847,14 +2083,14 @@ function keepClear(W, H, d) {                   // the notes and buttons in the 
   taken = [[0, 0, 200 * d, 66 * d], [0, H - 55 * d, 205 * d, H], [W - 140 * d, H - 45 * d, W, H]];
   if (!$('fuel').hidden) taken.push([W - ($('fuel').offsetWidth + 16) * d, 0, W, ($('fuel').offsetHeight + 16) * d]);
   if (player) { const [x, y] = w2s(player.x, player.z); taken.push([x - 16 * d, y - 16 * d, x + 16 * d, y + 16 * d]); }
-  if (player && S.sb.line) for (const i of targets()) {                    // the lines to the chosen sites
-    const [x0, y0] = w2s(player.x, player.z), [x1, y1] = w2s(...siteAt(i)), n = Math.min(200, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (14 * d)));
+  for (const q of sightLines()) {              // the lines to the chosen targets
+    const [x0, y0] = w2s(q.x, q.z), [x1, y1] = w2s(q.tx, q.tz), n = Math.min(200, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (14 * d)));
     for (let k = 1; k < n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; if (x > 0 && y > 0 && x < W && y < H) taken.push([x - 7 * d, y - 7 * d, x + 7 * d, y + 7 * d]); }
   }
   const p = interest(); if (p) { const [x, y] = w2s(p.x, p.z), n = cueRows().length + zoneRows('poi').length + peakRow(flight.cue).length; taken.push([x - 16 * d, y - 16 * d, x + (n ? 250 : 75) * d, y + (n * 15 + 8) * d]); }
 }
-// The 90 km ring of the Kh-69 is left out while the 101 km rings of chosen sites are on the map. The green stripes do not hide it.
-const zoneShown = () => S.sb.r90 && S.sb.z101 && chosenSites().length > 0;
+// The 90 km ring of the Kh-69 is left out while the yellow arcs of chosen targets are on the map. The green stripes do not hide it.
+const zoneShown = () => firstSpaa().length > 0;
 // With a target chosen, a ring gives way to two arcs towards it: the ring distance, and CUE_LEAD further out. The outer one stops at
 // the target when it gets there, the inner one goes on until it meets it too. Then both turn to the next target further away; after the last one the ring is back.
 const ARC_WIDE = 20 * Math.PI / 180;           // how far the arcs go to either side of the target
@@ -1864,18 +2100,17 @@ function nextTarget(R) {                       // the closest chosen target that
   return all.filter(([, q]) => q.m > R && q.off <= 90).sort((a, b) => a[1].m - b[1].m)[0] || null;
 }
 const ARC_FADE = 5 * Math.PI / 180;            // the last part at both ends of an arc, where it fades out
-function fadeEnds(col, x, y, a, r) {           // the colour of an arc of radius r around x,y that points to angle a: see-through at its ends
-  const w = r * Math.sin(ARC_WIDE), ux = -Math.sin(a) * w, uy = Math.cos(a) * w, k = (1 - Math.sin(ARC_WIDE - ARC_FADE) / Math.sin(ARC_WIDE)) / 2;
+function fadeEnds(col, x, y, a, r, wide = ARC_WIDE) {           // the colour of an arc of radius r around x,y that points to angle a: see-through at its ends
+  const w = r * Math.sin(wide), ux = -Math.sin(a) * w, uy = Math.cos(a) * w, k = (1 - Math.sin(wide - ARC_FADE) / Math.sin(wide)) / 2;
   const g = ctx.createLinearGradient(x - ux, y - uy, x + ux, y + uy), none = col.length === 5 ? col.slice(0, 4) + '0' : col.slice(0, 7) + '00';
   g.addColorStop(0, none); g.addColorStop(k, col); g.addColorStop(1 - k, col); g.addColorStop(1, none); return g;
 }
 function drawRangeRings(W, H, d) {
   if (!player) return;
-  const arcs = new Map(RINGS.map(([key, km]) => [key, S.sb[key] ? nextTarget(km * 1000) : null]));
-  const [x, y] = w2s(player.x, player.z), zone = zoneShown();
+  const arcs = new Map(RINGS.map(([key, km]) => [key, cueOn(key) ? nextTarget(km * 1000) : null]));      // the arcs of the cue do not need the ring itself
+  const [x, y] = w2s(player.x, player.z), zone = zoneShown() && trackRing() !== 'r90', plain = key => S.sb[key] && !(key === 'r90' && zoneShown());      // plain: the full ring, for when there is nothing to aim at
   for (const [key, km, , col] of RINGS) {
-    if (!S.sb[key] || (key === 'r90' && zone)) continue;
-    const r = m2px(km * 1000), aim = arcs.get(key);
+    const r = m2px(km * 1000), aim = arcs.get(key); if (aim ? key === 'r90' && zone : !plain(key)) continue;
     if (aim) {
       const [id, q] = aim, z = cueZone.get(id + '|' + key), [tx, ty] = w2s(q.x, q.z), a = Math.atan2(ty - y, tx - x), held = q.m <= km * 1000 + CUE_LEAD, far = m2px(Math.min(q.m, km * 1000 + CUE_LEAD));
       const short = tooShort(z), go = short ? NO_REACH : held && z && z.in && z.ok ? '#5dff6e' : col;                               // green: launch now
@@ -1887,7 +2122,7 @@ function drawRangeRings(W, H, d) {
     for (const [c, w] of [['#0009', 4], [col, 2]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.strokeStyle = c; ctx.lineWidth = w * d; ctx.stroke(); }
   }
   for (const [key, km, name, col, at] of RINGS) {
-    if (!S.sb[key] || (key === 'r90' && zone)) continue;
+    if (arcs.get(key) ? key === 'r90' && zone : !plain(key)) continue;
     const times = !targets().length && performance.now() - flight.at < 3000 && flight.ring[key] || [], say = t => t === null ? tr('out of reach now') : timeText(t);      // flight time to the ring; with targets chosen their own times count
     const rows = times.length && key !== 'r60' ? [`${nm(name)} ${tr('{0} km', km)}`, ...times.map(q => `${nm(q[0])}: ${say(q[1])}`)] : [nm(name), tr('{0} km', km) + (times.length ? ` · ${say(times[0][1])}` : '')]      /* two rows: "Kh-69 90 km" reads like one number */;
     const aim = arcs.get(key);
@@ -1900,11 +2135,12 @@ function drawRangeRings(W, H, d) {
 }
 // A line from your aircraft, with a text in the middle of the part that is on screen.
 // dash: flat dashes [length, gap]; alpha: how solid the line is; at: where along the visible part the text sits.
-function measureLine(x0, y0, x1, y1, col, text, W, H, d, { dash = [], alpha = 1, at = 0.5, fade = false, ring = null } = {}) {      // ring: [x, y, r], a circle the line runs into, drawn in one go with it
+function measureLine(x0, y0, x1, y1, col, text, W, H, d, { dash = [], alpha = 1, at = 0.5, fade = false, ring = null, start = '' } = {}) {      // start: the colour it begins with; ring: [x, y, r], a circle the line runs into, drawn in one go with it
   const L = Math.hypot(x1 - x0, y1 - y0), gap = Math.min(13 * d, L * 0.3), soft = Math.min(60 * d, L * 0.5);      // fade: runs out softly and ends just before the target
   ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = 'butt';
   for (const [c, w] of [['#000a', 5], [col, 2.5]]) {
     ctx.setLineDash(dash.map(q => q * d)); let ink = c;
+    if (start && c === col && L > 0) { ink = ctx.createLinearGradient(x0, y0, x1, y1); ink.addColorStop(0, start); ink.addColorStop(Math.min(0.3, 16 * d / L), start); ink.addColorStop(Math.min(0.7, 95 * d / L), col); }
     if (fade && L > 0) { ink = ctx.createLinearGradient(x0, y0, x1, y1); const clear = c.slice(0, 7).length === 7 ? c.slice(0, 7) + '00' : '#0000'; ink.addColorStop(0, c); ink.addColorStop(1 - (gap + soft) / L, c); ink.addColorStop(1 - gap / L, clear); ink.addColorStop(1, clear); }
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); if (ring) { ctx.moveTo(ring[0] + ring[2], ring[1]); ctx.arc(...ring, 0, 2 * Math.PI); ctx.closePath(); } ctx.strokeStyle = ink; ctx.lineWidth = w * d; ctx.stroke(); }
   ctx.restore();
@@ -1928,51 +2164,65 @@ const spot = (x, y, wx, wz, name, r = 12) => { spots.push({ x, y, wx, wz, name, 
 const chosenMarks = () => marks.filter(q => q.map === M.map && q.variant === M.variant).map(q => q.id);
 const targets = () => [...chosenSites(), ...chosenMarks()];
 const chosenSites = () => lv.sites.filter(q => q.map === M.map && q.variant === M.variant).map(q => M.sites.findIndex(s => s[0] === q.name)).filter(i => i >= 0);      // in the order they were clicked
-// Where the 101 km zone of the chosen site begins: a ring, with a light that fades outwards, into the zone.
-const zones = newLayer();
-function outerArcs(P, i, R) {                  // the parts of ring i that lie in no other ring, as [from, to] angles
-  const cuts = [], T2 = 2 * Math.PI;
-  for (let j = 0; j < P.length; j++) {
-    if (j === i) continue;
-    const dx = P[j][0] - P[i][0], dy = P[j][1] - P[i][1], D = Math.hypot(dx, dy); if (D >= 2 * R) continue;
-    if (D < 0.5) { if (j < i) return []; continue; }                                      // the same place: drawn once
-    const mid = Math.atan2(dy, dx), half = Math.acos(D / 2 / R), a = ((mid - half) % T2 + T2) % T2, b = a + 2 * half;
-    if (b > T2) cuts.push([a, T2], [0, b - T2]); else cuts.push([a, b]);
+// The yellow arcs: SAFE_KM from the SPAA that counts, on your side of it, with a light on the outer, safe side. The SPAA itself gets a small ring.
+const YELLOW_WIDE = 30 * Math.PI / 180;        // how far an arc goes to either side
+function safeArcs(W, H, d) {
+  const R = m2px(SAFE_KM * 1000), glow = Math.min(m2px(SAFE_FADE * mapSize()), 40 * d);
+  for (const q of firstSpaa()) {
+    const [x, y] = w2s(q.x, q.z), [u, v] = w2s(q.from.x, q.from.z), a = Math.atan2(v - y, u - x), arc = (r, col, w) => { ctx.beginPath(); ctx.arc(x, y, r, a - YELLOW_WIDE, a + YELLOW_WIDE); ctx.strokeStyle = fadeEnds(col, x, y, a, r, YELLOW_WIDE); ctx.lineWidth = w; ctx.stroke(); };
+    for (let k = 1; k <= 12; k++) arc(R + glow * k / 24, '#ffe14d09', glow * k / 12);
+    arc(R, '#000000aa', 5.5 * d); arc(R, '#ffe14dff', 3 * d);
+    if (q.kind) mapSymbol('spaa', x, y, '#fa0C00', d);          // what the ring is about
+    for (const [col, w] of [['#000a', 4], ['#ffe14d', 2]]) { ctx.beginPath(); ctx.arc(x, y, (q.kind ? 14 : 9) * d, 0, 7); ctx.strokeStyle = col; ctx.lineWidth = w * d; ctx.stroke(); }
+    ringLabel([tr('{0} km', SAFE_KM)], x, y, R, a, W, H, d, '#ffe14d', 13, a, YELLOW_WIDE);
   }
-  const out = []; let at = 0;
-  for (const [a, b] of cuts.sort((u, v) => u[0] - v[0])) { if (a > at) out.push([at, a]); at = Math.max(at, b); }
-  if (at < T2) out.push([at, T2]);
-  return out;
 }
-function siteZones(P, ids, W, H, d) {               // P: the chosen sites on screen. Together: the light only outside all rings, the parts of a ring inside another one faint
-  const R = m2px(SAFE_KM * 1000), out = R + m2px(SAFE_FADE * mapSize()), on = P;
-  drawLayer(zones, W, H, [d, S.map, S.swapped, ...ids].join(), (g, w, h, mx, my) => {
-    const P = on.map(([x, y]) => [x + mx, y + my]);
-    for (const [x, y] of P) {
-      const l = g.createRadialGradient(x, y, R, x, y, out); l.addColorStop(0, '#ffe14d66'); l.addColorStop(0.5, '#ffe14d22'); l.addColorStop(1, '#ffe14d00');
-      g.beginPath(); g.arc(x, y, out, 0, 7); g.closePath(); g.moveTo(x + R, y); g.arc(x, y, R, 0, 7); g.closePath(); g.fillStyle = l; g.fill('evenodd');
+const BEST_COL = '#5dff6e';
+// The yellow lines: from the launch point each target belongs to, always; from you only with "Line of sight to chosen target"
+function sightLines() {                        // -> [{ id, own, x, z, tx, tz }]; own: it starts at you
+  const list = launchPoints();
+  return targets().map(id => {
+    const g = list.find(q => q.ids.includes(id)), at = g && g.p && g.p.m ? g.p : S.sb.line ? player || (g && launcher()) : null, [tx, tz] = siteAt(id);
+    return at && { id, own: at === player, x: at.x, z: at.z, tx, tz };
+  }).filter(Boolean);
+}
+function drawSight(W, H, d) {
+  const ways = sightLines().map(q => ({ from: w2s(q.x, q.z), to: w2s(q.tx, q.tz), m: Math.hypot(q.tx - q.x, q.tz - q.z), R: siteRadius(q.id, d) + 5 * d, own: q.own }));
+  const texts = [...ways.map(q => q.to), ...ways.map(q => q.from)];
+  for (const { from: [x0, y0], to: [x1, y1], m, R, own } of ways.sort((a, b) => b.m - a.m)) {          // the shortest one on top
+    const L = Math.hypot(x1 - x0, y1 - y0), b = 1 - R / L; if (b <= 0) continue;                 // up to the circle; the diamond is drawn over the start
+    const at = [0.62, 0.78, 0.46, 0.9, 0.32].find(q => texts.every(([u, v]) => Math.abs(u - x0 - (x1 - x0) * q) > 62 * d || Math.abs(v - y0 - (y1 - y0) * q) > 18 * d)) || 0.62; texts.push([x0 + (x1 - x0) * at, y0 + (y1 - y0) * at]);      // the texts keep clear of each other
+    measureLine(x0, y0, x0 + (x1 - x0) * b, y0 + (y1 - y0) * b, '#ffe14d', kmText(m), W, H, d, { at, start: own ? '' : BEST_COL });
+  }
+}
+function drawBest(W, H, d) {
+  const list = launchPoints(), many = list.reduce((n, q) => n + q.ids.length, 0) > 1;
+  const title = ids => { if (!many) return ''; const n = new Map(); for (const i of ids) n.set(siteName(i), (n.get(siteName(i)) || 0) + 1); return ` (${[...n].map(([t, k]) => k > 1 ? `${t} ×${k}` : t).join(', ')})`; };
+  let row = 0; const box = q => { const [x, y] = w2s(q.x, q.z); return [x - 13 * d, y - 13 * d, x + 13 * d, y + 13 * d]; }, taken = list.filter(q => q.p && q.p.m).map(q => box(q.p)); if (list.length) taken.push(box(list[0].me));
+  for (const { ids, p } of list) {
+    const me = launcher(); if (!me) return; const [u, v] = w2s(me.x, me.z);
+    if (!p || !p.m) {                          // nothing to fly to: said below your aircraft
+      const y = v + (24 + 15 * row++) * d; taken.push([u - 90 * d, y - 13 * d, u + 90 * d, y + 5 * d]); label(tr(p ? 'Launch possible from here' : 'No launch point on this map') + title(ids), u, y, 13 * d, p ? '#5dff6e' : NO_REACH, 700, 'center'); continue;
     }
-    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; if (P.length > 1) for (const [x, y] of P) { g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); }
-    g.globalCompositeOperation = 'source-over';
-    const ring = (x, y, arcs) => { for (const [col, w] of [['#0009', 4], ['#ffe14d', 2]]) { g.beginPath(); for (const [a, b] of arcs) { g.moveTo(x + R * Math.cos(a), y + R * Math.sin(a)); g.arc(x, y, R, a, b); } g.strokeStyle = col; g.lineWidth = w * d; g.stroke(); } };
-    if (P.length > 1) { g.globalAlpha = 0.3; for (const [x, y] of P) ring(x, y, [[0, 2 * Math.PI]]); g.globalAlpha = 1; }
-    P.forEach(([x, y], i) => ring(x, y, outerArcs(P, i, R)));
-  });
-  for (const [x, y] of P) ringLabel([tr('{0} km', SAFE_KM)], x, y, R, -Math.PI / 2, W, H, d, '#ffe14d', 13, undefined, undefined, (u, v) => P.every(([a, b]) => Math.hypot(u - a, v - b) > R - 1));      // only on the outer edge
+    const [x, y] = w2s(p.x, p.z), m = Math.hypot(p.x - me.x, p.z - me.z), a = Math.atan2(y - v, x - u), gap = 15 * d, time = !lv.off && performance.now() - flight.at < 3000 && flight.v > 30 ? ' · ' + timeText(m / flight.v) : '';
+    if (Math.hypot(x - u, y - v) > 3 * gap) for (const [c, w] of [['#000a', 5], [BEST_COL, 2.5]]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(u + gap * Math.cos(a), v + gap * Math.sin(a)); ctx.setLineDash([4 * d, 7 * d]); ctx.strokeStyle = c; ctx.lineWidth = w * d; ctx.stroke(); ctx.setLineDash([]); }
+    for (const [c, w] of [['#000c', 5.5], [BEST_COL, 2.5]]) {                       // a diamond with a dot, filled, so that the lines end at its edge
+      ctx.beginPath(); ctx.moveTo(x, y - 11 * d); ctx.lineTo(x + 11 * d, y); ctx.lineTo(x, y + 11 * d); ctx.lineTo(x - 11 * d, y); ctx.closePath(); ctx.lineJoin = 'round'; if (c !== BEST_COL) { ctx.fillStyle = '#10241a'; ctx.fill(); } ctx.strokeStyle = c; ctx.lineWidth = w * d; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(x, y, 3 * d, 0, 7); ctx.fillStyle = BEST_COL; ctx.fill();
+    const rows = [tr('Launch point') + title(ids), `${kmText(m)} · ${Math.round(bearing(me.x, me.z, p.x, p.z)) % 360}°${time}`]; ctx.font = `700 ${13 * d}px Segoe UI, sans-serif`;
+    const w = Math.max(...rows.map(t => ctx.measureText(t).width)), clear = (X, Y) => X - w / 2 > 0 && X + w / 2 < W && Y - 14 * d > 0 && Y + 20 * d < H && taken.every(([a, b, c, e]) => X + w / 2 < a || X - w / 2 > c || Y + 20 * d < b || Y - 14 * d > e);
+    const places = [[x, y + 27 * d], [x, y - 34 * d], [x + w / 2 + 17 * d, y - 3 * d], [x - w / 2 - 17 * d, y - 3 * d]], [X, Y] = places.find(q => clear(...q)) || [Math.max(w / 2 + 4 * d, Math.min(W - w / 2 - 4 * d, x)), y > H - 60 * d ? y - 34 * d : y + 27 * d];          // below, above, right or left of it: where nothing else of this kind is
+    taken.push([X - w / 2, Y - 14 * d, X + w / 2, Y + 20 * d]); rows.forEach((t, i) => label(t, X, Y + 16 * i * d, 13 * d, BEST_COL, 700, 'center'));
+  }
 }
 function drawMeasures(W, H, d) {
-  const near = S.sb.near && player ? nearestAir(S.nearN) : [], sams = chosenSites(), chosen = targets();
-  if (sams.length && S.sb.r90 && S.sb.z101) siteZones(sams.map(i => w2s(...siteAt(i))), sams.map(i => siteAt(i).join()), W, H, d);
-  const far = i => { const [x, z] = siteAt(i); return Math.hypot(x - player.x, z - player.z); };
-  const texts = chosen.map(i => w2s(...siteAt(i))), place = (x0, y0, x1, y1) => { for (const q of [0.62, 0.78, 0.46, 0.9, 0.32]) { const x = x0 + (x1 - x0) * q, y = y0 + (y1 - y0) * q; if (texts.every(([a, b]) => Math.abs(a - x) > 62 * d || Math.abs(b - y) > 18 * d)) { texts.push([x, y]); return q; } } return 0.62; };
-  (player ? [...chosen].sort((a, b) => far(b) - far(a)) : chosen).forEach((c, n, all) => {          // the closest one on top
-    const [sx, sz] = siteAt(c), [x, y] = w2s(sx, sz);
-    const R = siteRadius(c, d) + 5 * d, [px, py] = player ? w2s(player.x, player.z) : [x, y], k = 1 - R / Math.hypot(x - px, y - py);
-    if (S.sb.line && k > 0) {                  // the line ends at the circle
-      const ex = px + (x - px) * k, ey = py + (y - py) * k;
-      measureLine(px, py, ex, ey, '#ffe14d', kmText(far(c)), W, H, d, { at: all.length > 1 ? place(px, py, ex, ey) : 0.5, ring: [x, y, R] });      // the texts keep clear of each other
-    } else for (const [col, w] of [['#000a', 5], ['#ffe14d', 2.5]]) { ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.strokeStyle = col; ctx.lineWidth = w * d; ctx.stroke(); }
-  });
+  const near = S.sb.near && player ? nearestAir(S.nearN) : [], chosen = targets();
+  safeArcs(W, H, d); drawSight(W, H, d); drawBest(W, H, d);
+  for (const c of chosen) {                    // a circle around each chosen target
+    const [x, y] = w2s(...siteAt(c)), R = siteRadius(c, d) + 5 * d;
+    for (const [col, w] of [['#000a', 5], ['#ffe14d', 2.5]]) { ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.strokeStyle = col; ctx.lineWidth = w * d; ctx.stroke(); }
+  }
   for (const w of hunt.wrecks) if (w.map === M.map) wreckMark(...w2s(w.x, w.z), d);
   if (performance.now() - flight.at < 3000) for (const c of chosen) { const q = flight.sites.get(c); if (q && peakRow(q).length) peakMark(ctx, ...w2s(q.r90.peak.x, q.r90.peak.z), d); }
   for (const c of chosen) zonePulse(c, ...w2s(...siteAt(c)), d);
@@ -1982,8 +2232,9 @@ function drawMeasures(W, H, d) {
     measureLine(px, py, x, y, NEAR_COL[S.nearCol], `${kmText(t.m)} · ${Math.round(bearing(player.x, player.z, t.x, t.z)) % 360}°`, W, H, d,
       { fade: true, dash: NEAR_DASH[i], alpha: t.away ? 0.45 : 1, at: [0.5, 0.64, 0.38, 0.76][i] });
   }
+  const named = new Set(sightLines().filter(q => q.own).map(q => q.id));        // these have their distance from you on the line
   if (S.sb.dist && player) M.sites.forEach((s, i) => {
-    if (s[1] === 'ews' || !siteVisible(s) || siteOff(i) || (S.sb.line && chosen.includes(i))) return;       // the chosen ones have their distance on the line
+    if (s[1] === 'ews' || !siteVisible(s) || siteOff(i) || named.has(i)) return;
     const [sx, sz] = siteAt(i), [x, y] = w2s(sx, sz);
     label(kmText(Math.hypot(sx - player.x, sz - player.z)), x, y + siteRadius(i, d) + 14 * d, 12 * d, '#ffe9a8', 600, 'center');
   });
@@ -2026,7 +2277,7 @@ function chooseTarget(t) {                     // click to choose, click again t
   if (!t) return;
   if (t.site !== undefined) { chooseSite(t.site); return; }
   if (t.mark) marks.splice(marks.findIndex(q => q.id === t.mark), 1);
-  else marks.push({ id: 'm' + ++markNo, x: t.spot.wx, z: t.spot.wz, name: t.spot.name, map: M.map, variant: M.variant });
+  else marks.push({ id: 'm' + ++markNo, x: t.spot.wx, z: t.spot.wz, name: t.spot.name, map: M.map, variant: M.variant, t: performance.now() });      // t: when you chose it
   siteNote(); lv.dirty = true;
 }
 function liveView(fn) { if (!lv.T) return; const t = T, v = view; T = lv.T; view = lv.view; try { fn(); } finally { T = t; view = v; } }
@@ -2059,7 +2310,7 @@ function zoomStep(now) {
 function chooseSite(i) {                       // click sites to measure to them, click one again to let it go
   if (i < 0) return;
   const name = M.sites[i][0], same = q => q.name === name && q.map === M.map && q.variant === M.variant;
-  lv.sites = lv.sites.some(same) ? lv.sites.filter(q => !same(q)) : [...lv.sites, { name, map: M.map, variant: M.variant }]; siteNote(); lv.dirty = true;
+  lv.sites = lv.sites.some(same) ? lv.sites.filter(q => !same(q)) : [...lv.sites, { name, map: M.map, variant: M.variant, t: performance.now() }]; siteNote(); lv.dirty = true;
 }
 function siteNote() {
   const c = M ? targets() : [];
@@ -2069,11 +2320,13 @@ function siteNote() {
 }
 const cvPos = e => { const b = cv.getBoundingClientRect(), d = devicePixelRatio || 1; return [(e.clientX - b.left) * d, (e.clientY - b.top) * d]; };
 cv.addEventListener('wheel', e => { if (!lv.shown) return; e.preventDefault(); liveZoom(Math.exp(Math.max(-0.5, Math.min(0.5, e.deltaY * (e.deltaMode ? 33 : 1) / 550))), ...cvPos(e)); }, { passive: false });
-cv.addEventListener('contextmenu', e => {        // right click: disable a site, or bring it or another grey target back
+cv.addEventListener('contextmenu', e => {        // right click: disable a site, bring it or another grey target back, or remove a ship that is out of sight
   if (!lv.shown) return;
   e.preventDefault(); const at = cvPos(e), i = pickSite(...at);
   let w = -1; liveView(() => { w = hunt.wrecks.findIndex(q => { const [x, y] = w2s(q.x, q.z); return q.map === M.map && Math.hypot(at[0] - x, at[1] - y) < 13 * (devicePixelRatio || 1); }); });
   if (w >= 0) { hunt.wrecks.splice(w, 1); lv.dirty = true; return; }
+  let ship = null; if (unitOn('enemy', 'ship')) liveView(() => { ship = lostShips().find(q => { const [x, y] = w2s(q.x, q.z); return Math.hypot(at[0] - x, at[1] - y) < 13 * (devicePixelRatio || 1); }); });
+  if (ship) { seenShips.list.splice(seenShips.list.indexOf(ship), 1); lv.dirty = true; return; }
   if (i < 0) return;
   const k = offId(i); if (!off.set.delete(k)) off.set.add(k); offChanged();
 });
@@ -2089,7 +2342,7 @@ function closeHello() {                   // shown once, at the very first start
 }
 $('helloForm').onsubmit = e => { e.preventDefault(); closeHello(); }; $('bHelloX').onclick = () => closeHello();
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hello').hidden) closeHello(); });
-$('selMun').onchange = e => setMun(e.target.value); for (const b of document.querySelectorAll('#munBar button')) b.onclick = () => { setMun(b.dataset.mun); b.blur(); };
+$('selMun').onchange = e => setMun(e.target.value); for (const b of document.querySelectorAll('#munBar button')) b.onclick = () => { setMun(S.mun === b.dataset.mun ? '' : b.dataset.mun); b.blur(); };          // a click on the chosen one lets go of it
 $('bKey').onclick = () => { if (performance.now() - (track.eat || -1e9) < 400) return; track.wait = !track.wait; trackNote(); $('bKey').blur(); };
 $('bShots').onclick = () => { for (const q of shots) q.gone = true; shots.length = 0; track.note = ''; trackNote(); };
 addEventListener('keydown', keyDown, true); addEventListener('mousedown', mouseDown, true);
@@ -2161,6 +2414,7 @@ for (const e of document.querySelectorAll('[data-sb]')) e.onchange = () => {
   save(); syncButtons(); if (REF) liveButtons();
 };
 for (const e of document.querySelectorAll('[data-unit]')) e.onchange = () => { const [who, kind] = e.dataset.unit.split('.'); S.units[who][kind] = e.checked; save(); lv.dirty = true; };
+for (const e of document.querySelectorAll('[data-preset]')) e.onclick = () => choosePreset(e.dataset.preset);
 for (const e of document.querySelectorAll('[data-side]')) e.onchange = () => { S.unitsOn[e.dataset.side] = e.checked; save(); syncButtons(); };
 for (const e of document.querySelectorAll('[data-fold]')) e.ontoggle = () => { S.fold[e.dataset.fold] = !e.open; save(); };
 for (const e of document.querySelectorAll('[data-all]')) e.onchange = () => { S.all[e.dataset.all] = e.checked; save(); syncButtons(); loadPlanned(); };
@@ -2171,7 +2425,7 @@ $('bFollow').onclick = () => { zoomGoal = null; letGo(); if (lv.back) { S.liveSp
 $('bWhole').onclick = () => { zoomGoal = null; letGo(); lv.back = 0; S.liveFollow = false; S.liveSpan = mapSize() * 1.04; lv.cx = lv.cz = 0; save(); liveButtons(); };
 for (const [k, id] of [['lr', 'kLr'], ['sr', 'kSr'], ['ews', 'kEws'], ['aa', 'kAa'], ['aaRng', 'kAaRng'], ['fr', 'kFr'], ['veh', 'kVeh'], ['rng', 'kRng'], ['det', 'kDet'], ['lbl', 'kLbl'], ['me', 'kMe'], ['poi', 'kPoi'], ['focus', 'kFocus'], ['track', 'kTrack'], ['fuel', 'kFuel'], ['homeLine', 'kHome']]) $(id).onchange = e => { S.show[k] = e.target.checked; save(); syncButtons(); };
 // test hook (used by the automated check)
-window.__wtam = { get spots() { return spots; }, off, offId, offChanged, alarmLine, hunt, lv, alarm, offList, FLY, KH69, GB6A, air, ground, hills, jet, heatSpots, heat, newer, VERSION, pickSite, get planned() { return planned; }, bombPic,  glideFly, GLIDE, kh69Fly, kh69Time, shots, marks, track, fireShot, shotPlace, pickTarget, targets, showLang, S, nextTarget, cueZone, beep, zoneRows, focus, get T() { return T; }, get REF() { return REF; }, side, lv, game, flight, glideFly, GLIDE, realAirfield, zoneShown, fuel, off, siteOff, offList, lostPlaces, get vague() { return vague; }, heat, heatLine, heatSpots };
+window.__wtam = { get M() { return M; }, turns, placeSites, standing, siteSpread, siteAt, sightLines, launchPoints, launchPoint, firstThreat, threats, best, firstSpaa, knownSpaa, plannedSpaa, flips, seenShips, lostShips, enemySams, seenAA, safe, get spots() { return spots; }, off, offId, offChanged, alarmLine, hunt, lv, alarm, offList, FLY, KH69, GB6A, air, ground, hills, jet, heatSpots, heat, newer, VERSION, pickSite, get planned() { return planned; }, bombPic,  glideFly, GLIDE, kh69Fly, kh69Time, shots, marks, track, fireShot, shotPlace, pickTarget, targets, showLang, S, nextTarget, cueZone, beep, zoneRows, focus, get T() { return T; }, get REF() { return REF; }, side, lv, game, flight, glideFly, GLIDE, realAirfield, zoneShown, fuel, off, siteOff, offList, lostPlaces, get vague() { return vague; }, heat, heatLine, heatSpots };
 
 (async () => {
   if (!await needLang(S.lang)) S.lang = 'en';
