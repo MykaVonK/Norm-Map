@@ -17,7 +17,7 @@ const FIRST = {
   units: { ally: { air: true, ship: false, ad: false, airfield: true, ground: false }, enemy: { air: true, ship: true, ad: true, airfield: true, ground: true } },
   unitsOn: { ally: true, enemy: true },
   all: { on: true, strong: true, depot: true, spaa: true, ship: true, launch: false },
-  fold: { ally: true, enemy: true, all: true },
+  fold: { ally: true, enemy: true, all: true, cycle: true },
   show: { lr: true, sr: true, ews: true, aa: true, aaRng: false, fr: false, veh: true, rng: false, det: false, lbl: true, me: true, poi: true, focus: true, track: false, fuel: true, homeLine: true },
   sb: { dist: false, line: false, r60: false, reachA: false, r65: false, reachB: false, reachC: false, r90: false, zone: true, z101: false, best: true, cue: false, cueSnd: false, heat: true, heatN: true, near: true },
   liveFollow: false, liveSpan: 1e6             // the whole map: far enough out that only SAM sites and EWRs have names
@@ -46,9 +46,13 @@ if (!S.unitsOn) {                               // one switch for each whole sid
   S.unitsOn = { ally: true, enemy: true };
   for (const who of ['ally', 'enemy']) if (!KINDS.some(k => S.units[who][k])) { S.unitsOn[who] = false; for (const k of KINDS) S.units[who][k] = true; }
 }
-S.fold = Object.assign({ ally: false, enemy: false, all: true }, S.fold || {});       // folded parts of the panel
-const unitOn = (who, kind) => S.unitsOn[who] && S.units[who][kind];
+S.fold = Object.assign({ ally: false, enemy: false, all: true, cycle: true }, S.fold || {});       // folded parts of the panel
+const NOT_IN_TEST = { ally: ['air', 'ad', 'ground', 'base', 'aa', 'mods'], enemy: ['spot', 'place', 'aa', 'mods'] };          // what a test flight does not show and has no switch for (data-only="match" in index.html)
+const inMode = (who, kind) => S.mode !== 'test' || !NOT_IN_TEST[who].includes(kind);
+const unitOn = (who, kind) => inMode(who, kind) && S.unitsOn[who] && S.units[who][kind];
 S.all = Object.assign({ on: false, strong: true, depot: true, spaa: true, ship: true, launch: true }, S.all || {});      // units from the mission files
+if (!/^#[0-9a-f]{6}$/i.test(S.gridCol)) S.gridCol = '#ffffff';
+if (!(S.gridW >= 1 && S.gridW <= 6)) S.gridW = 1; if (!(S.gridA >= 0 && S.gridA <= 100)) S.gridA = 100;       // gridA: how strong the grid and its letters are, per cent
 if (S.show.poi === undefined) S.show.poi = true;
 if (!['voice-f', 'voice-k'].includes(S.beep)) S.beep = 'voice-f';       // which sound the launch cue makes
 if (!(S.loud >= 10 && S.loud <= 100)) S.loud = 100;       // how loud, in %
@@ -58,7 +62,8 @@ S.upd = Object.assign({ at: 0, tag: '', hide: '' }, S.upd);
 S.wide = !!S.wide;                             // the side panel is folded away
 delete S.nick; if (S.adv === undefined || !S.advHits) S.adv = true; S.advHits = true; if (S.letGo === undefined) S.letGo = true;       // advanced target managing
 S.offline = !!S.offline;                       // offline map: look at the maps without a match
-if (S.keep) { S.liveFollow = S.keep.follow; S.liveSpan = S.keep.span; delete S.keep; }       // the view of the live map, kept while the offline map is open
+function keptView() { if (S.keep) { S.liveFollow = S.keep.follow; S.liveSpan = S.keep.span; delete S.keep; } }
+keptView();       // the view of the live map, kept while the offline map is open
 if (S.show.track === undefined) S.show.track = false;       // munition tracker
 if (!['', 'reachA', 'reachB', 'reachC', 'r90', 'gb6a'].includes(S.mun)) S.mun = 'reachB';          // '': none chosen
 if (!(S.key && S.key.vk >= 1 && S.key.vk <= 254)) S.key = null;       // launch key: { vk: Windows key code, name }
@@ -71,6 +76,35 @@ delete S.show.dead;
 const NEAR_COL = { white: '#ffffff', green: '#5dff6e', yellow: '#ffe14d', red: '#ff4a3d', purple: '#c77dff', cyan: '#4de8ff', orange: '#ff9d3c' };
 if (!Object.hasOwn(NEAR_COL, S.nearCol)) S.nearCol = 'white';       // colour of the nearest air targets' line and light
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+// ---------- game mode ----------
+// 'ne' Nuclear Escalation, 'sim' Simulator Battles, 'test' the test flight of an aircraft (bases and an airfield, like 'sim'). Each keeps its own map, bracket and view; the one you are not in waits in S.modes.
+const bombing = mode => mode === 'sim' || mode === 'test';
+if (!bombing(S.mode)) S.mode = 'ne';
+S.modes = S.modes || {};
+S.sim = Object.assign({ cycle: true, sayMinute: false, sayEnd: false, voice: {}, glow: false, all: false }, S.sim || {});       // Simulator Battles
+const SIM_KINDS = { ally: ['base', 'aa', 'mods'], enemy: ['base', 'spot', 'timer', 'dist', 'place', 'aa', 'mods'] };          // what each side can show besides its units: 'base' bases, 'spot' places where one can appear, 'timer' and 'dist' of bases, 'place' where an airfield can be, 'aa' the anti-air of airfields, 'mods' its modules
+for (const who in SIM_KINDS) { const old = S.sim[who] || {}; S.sim[who] = Object.fromEntries(SIM_KINDS[who].map(k => [k, old[k] !== false])); }
+const simOn = (foe, kind) => { const who = foe ? 'enemy' : 'ally'; return inMode(who, kind) && S.unitsOn[who] && !!S.sim[who][kind]; };
+// Notes for this browser tab only, so that reloading the page in a match forgets nothing. A browser that forbids it just forgets.
+const noteDown = (key, v) => { try { sessionStorage.setItem(key, JSON.stringify(v)); } catch { /* only for reloads */ } };
+const noted = key => { try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; } };
+const sim = () => bombing(S.mode);
+const FIRST_MAP = { ne: 'kamchatka', sim: 'sim_smolensk', test: 'test_denmark' };
+const MODE_KEYS = ['map', 'swapped', 'myTeam', 'era', 'units', 'unitsOn', 'all', 'show', 'sb', 'preset', 'before', 'adv', 'liveFollow', 'liveSpan'];
+const copyOf = q => JSON.parse(JSON.stringify(q));
+function firstSim(map) {                          // the same view as before, without everything that needs SAM sites
+  const off = o => Object.fromEntries(Object.keys(o).map(k => [k, false]));
+  return copyOf({ map, swapped: false, myTeam: 1, era: 'rank-29-50', units: { ally: { air: true, ship: true, ad: true, airfield: true, ground: true }, enemy: { air: true, ship: true, ad: true, airfield: true, ground: true } }, unitsOn: { ally: true, enemy: true },
+    all: off(S.all), show: { ...S.show, lr: false, sr: false, ews: false, aa: false, aaRng: false, fr: false, rng: false, det: false }, sb: off(S.sb), preset: '', before: null, adv: false, liveFollow: false, liveSpan: 1e6 });
+}
+function changeMode(mode) {                    // the settings only; the map is loaded by whoever asked for it
+  if (mode === S.mode) return false;
+  if (S.keep) { keptView(); if (lv.off) lv.off = null; }
+  const now = {}; for (const k of MODE_KEYS) if (S[k] !== undefined) now[k] = S[k];
+  S.modes[S.mode] = copyOf(now); S.mode = mode;
+  const next = S.modes[mode] || (bombing(mode) ? firstSim(FIRST_MAP[mode]) : null); if (next) for (const k of MODE_KEYS) { if (next[k] === undefined) delete S[k]; else S[k] = next[k]; }
+  delete S.modes[mode]; save(); fillMaps(); return true;
+}
 
 // ---------- language ----------
 // English is written in index.html and here; js/lang.js holds the Russian texts, data/lang/<code>.json those of the other languages (loaded when chosen).
@@ -106,7 +140,7 @@ function collectTexts() {
   };
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.parentElement.tagName !== 'SCRIPT' && !['bSwap', 'bTeam', 'hud'].includes(n.parentElement.id)) { const q = n; add(q.data, x => { q.data = x; }); }
-  for (const e of document.querySelectorAll('[aria-label],[title]')) for (const a of ['aria-label', 'title']) if (e.hasAttribute(a)) add(e.getAttribute(a), x => e.setAttribute(a, x));
+  for (const e of document.querySelectorAll('[aria-label],[title],[placeholder]')) for (const a of ['aria-label', 'title', 'placeholder']) if (e.hasAttribute(a)) add(e.getAttribute(a), x => e.setAttribute(a, x));
 }
 function showLang() {
   document.documentElement.lang = HTML_LANG[S.lang] || S.lang;
@@ -185,10 +219,11 @@ const eraLabel = e => { const [a, b] = e.slice(5).split('-').map(Number); return
 
 async function loadIndex() {
   INDEX = await (await fetch('data/index.json')).json();
+  if (!INDEX.some(i => i.id === S.map && i.mode === S.mode)) S.map = FIRST_MAP[S.mode];
   fillMaps();
 }
 function fillMaps() {
-  $('selMap').innerHTML = [...new Map(INDEX.map(i => [i.id, i.label])).entries()].map(([id, l]) => `<option value="${id}">${tr(l)}</option>`).join('');
+  $('selMap').innerHTML = [...new Map(INDEX.filter(i => i.mode === S.mode).map(i => [i.id, i.label])).entries()].map(([id, l]) => `<option value="${id}">${tr(l)}</option>`).join('');
   $('selMap').value = S.map;
 }
 function fillEras() {
@@ -217,12 +252,19 @@ class SideVotes {
 
 // votes.result() = the team whose standard positions are ours; with your team that decides standard or mirrored.
 const side = { votes: new SideVotes(), at: 0, team: 0, manual: false, map: null };
-function resetSide() { side.votes.clear(); side.team = 0; side.manual = false; lv.sites = []; marks.length = shots.length = 0; air.k = 1; air.list.length = 0; syncButtons(); }     // new match or other map
+function resetSide() { baseReset(); side.votes.clear(); side.team = 0; side.manual = false; lv.sites = []; marks.length = shots.length = 0; air.k = 1; air.list.length = 0; syncButtons(); }     // new match or other map
+function simSide() {                           // Simulator Battles: whose half an airfield stands in is fixed, its colour says whether that is yours
+  if (performance.now() - side.at < 1000) return; side.at = performance.now();
+  for (const o of game.objs) { const f = o.type === 'airfield' && fieldOf(o); if (f) side.votes.add(f.key, f.team, isEnemy(o) ? 'red' : 'blue'); }
+  const own = side.votes.result();
+  if (own && own !== side.team) { side.team = own; if (S.myTeam !== own) { S.myTeam = own; save(); } syncButtons(); }
+}
 function sideFromGame() {
+  if (M && bombing(M.mode)) return simSide();
   if (!M || !M.aa || performance.now() - side.at < 1000) return;
   side.at = performance.now();
   for (const o of game.objs) {
-    if (o.type !== 'airfield' || ![o.sx, o.sy, o.ex, o.ey].every(Number.isFinite)) continue;
+    if (o.type !== 'airfield' || !hasEnds(o)) continue;
     const c = parseInt(gameColour(o).slice(1), 16), r = c >> 16, b = c & 255, col = isEnemy(o) ? 'red' : b > 130 && b > r * 1.7 ? 'blue' : null;
     const p = gameXZ((o.sx + o.ex) / 2, (o.sy + o.ey) / 2);
     const a = M.aa.filter(q => q[1] === 'af' || q[1] === 'af_main').map(q => [Math.hypot(q[3] - p.x, q[4] - p.z), q]).sort((u, v) => u[0] - v[0])[0];
@@ -232,7 +274,7 @@ function sideFromGame() {
   if (own && own !== side.team) { side.team = own; applySide(); }
 }
 function applySide() {
-  if (!side.team) return syncButtons();
+  if (!side.team || sim()) return syncButtons();
   const swapped = side.team !== S.myTeam;
   if (swapped === S.swapped) side.manual = false;
   if (side.manual) return syncButtons();
@@ -240,8 +282,10 @@ function applySide() {
 }
 async function loadMission() {
   if (side.map !== S.map) { side.map = S.map; resetSide(); }
-  const ent = INDEX.find(i => i.id === S.map && i.variant === (S.swapped ? 'mirrored' : 'standard'));
-  M = await (await fetch(ent.file)).json();
+  const ent = INDEX.find(i => i.id === S.map && i.variant === (S.swapped && !sim() ? 'mirrored' : 'standard'));
+  const fresh = await (await fetch(ent.file)).json(); if (ent.id !== S.map) return;          // another map was chosen meanwhile
+  if (bombing(fresh.mode)) for (const k of ['V', 'AV', 'R', 'AR']) fresh[k] = Object.fromEntries(fresh.eras.map(e => [e, []]));       // no SAM sites here
+  M = fresh;
   if (!M.eras.includes(S.era)) S.era = M.eras[3];
   placeSites(); fillEras();
   syncButtons();
@@ -274,15 +318,15 @@ async function loadReference(force) {
     // The built-in pictures are the originals the in-game map itself draws. The game's own map.img is a heavily
     // compressed copy, so it only decides whether the original is still current (and gives the exact size).
     try {
-      const bi = await loadImg(ent.image + '?v=1.03');
-      if (bi.width >= img.width) {
-        const v = sameVersion(img, bi);
-        if (v.tiles > 50 && v.share < 0.004) { if (img.close) img.close(); img = bi; src = 'original map picture (checked against the game)'; }
+      const bi = await loadImg(ent.image + '?v=2.0');
+      if (bi.width >= img.width || bombing(ent.mode)) {
+        const v = bombing(ent.mode) ? null : sameVersion(img, bi);
+        if (v ? v.tiles > 50 && v.share < 0.004 : sameMap(img, bi)) { if (img.close) img.close(); img = bi; src = 'original map picture (checked against the game)'; }
         else { bi.close(); src += ' · differs from the original, which was not used'; }
       } else bi.close();
     } catch {}
   }
-  if (!img) { img = await loadImg(ent.image + '?v=1.03'); info = null; src = 'original map picture'; }
+  if (!img) { img = await loadImg(ent.image + '?v=2.0'); info = null; src = 'original map picture'; }
   src += ` · ${img.width} px`;
   const key = src + img.width + 'x' + img.height + S.map + JSON.stringify(infoBounds(info));
   if (!force && key === refKey && REF) return;
@@ -292,6 +336,14 @@ async function loadReference(force) {
   REF = Object.assign({ map: ent.id, w: img.width, h: img.height, src, grid, img }, bounds);
   if (mapPic && mapPic !== img && mapPic.close) mapPic.close();
   mapPic = REF.img; REF.img = null; lv.dirty = true;
+}
+// Simulator and test flight: the game gives their picture out so compressed that single tiles never agree. So only: is it the same map? Shrunk to 64 px and compared as a whole, the same map
+// gave 0.94 and more with any compression, two different maps 0.66 at most.
+function sameMap(live, builtin) {
+  const N = 64, g = im => { let w = Math.min(im.width, 1024), c = null; for (let from = im; ; from = c, w /= 2) { c = document.createElement('canvas'); c.width = c.height = Math.max(N, w); const x = c.getContext('2d'); x.drawImage(from, 0, 0, c.width, c.width); if (c.width <= N) { const d = x.getImageData(0, 0, N, N).data; return Array.from({ length: N * N }, (_, i) => d[4 * i] * 0.3 + d[4 * i + 1] * 0.59 + d[4 * i + 2] * 0.11); } } };
+  const A = g(live), B = g(builtin), mean = l => l.reduce((t, v) => t + v, 0) / l.length, a = mean(A), b = mean(B); let ab = 0, aa = 0, bb = 0;
+  for (let i = 0; i < A.length; i++) { const p = A[i] - a, q = B[i] - b; ab += p * q; aa += p * p; bb += q * q; }
+  return ab / Math.sqrt(Math.max(1, aa * bb)) > 0.85;
 }
 // Is the built-in picture the same map version as the game's? Compared at the game picture's
 // resolution in 32 px tiles: changed roads or buildings make whole tiles disagree.
@@ -313,17 +365,17 @@ function sameVersion(live, builtin) {
 async function loadImg(u) { const r = await fetch(u); if (!r.ok) throw new Error('missing ' + u); return createImageBitmap(await r.blob()); }
 
 // ---------- automatic map detection from the game ----------
-let liveMapId = null, liveGen = null, liveBest = null;
+let liveMapId = null, liveGen = null, liveBest = null, triedGen = null;
 const thumbCache = {};
 function thumb(b) { const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); x.drawImage(b, 0, 0, 48, 48); return x.getImageData(0, 0, 48, 48).data; }
 const spanFits = (info, half) => { const b = infoBounds(info); return !!b && Math.abs((b.maxX - b.minX) / (2 * half) - 1) < 0.05; };
 async function identify(liveImg, info) {       // null when the game shows some other map
   const L = thumb(liveImg);
   let best = null;
-  for (const id of [...new Set(INDEX.map(i => i.id))]) {
+  for (const id of [...new Set(INDEX.filter(i => i.mode === 'ne').map(i => i.id))]) {
     const e = INDEX.find(i => i.id === id);
     if (!spanFits(info, e.half)) continue;
-    if (!thumbCache[id]) thumbCache[id] = thumb(await loadImg(e.image + '?v=1.03'));
+    if (!thumbCache[id]) thumbCache[id] = thumb(await loadImg(e.image + '?v=2.0'));
     const D = thumbCache[id];
     let n = 0, a = 0, b = 0, aa = 0, bb = 0, ab = 0;
     for (let i = 0; i < D.length; i++) if (i % 4 !== 3) { const p = D[i], q = L[i]; n++; a += p; b += q; aa += p * p; bb += q * q; ab += p * q; }
@@ -331,6 +383,34 @@ async function identify(liveImg, info) {       // null when the game shows some 
     if (score > 0.7 && (!best || score > best.score)) best = { id, score, label: e.label };
   }
   return best;
+}
+// The map of a Simulator Battle is recognised by its airfields and bases: each stands at one of the places that mission allows. (A Realistic Battle on the same map has others.)
+const simData = {};
+async function identifySim(info, liveImg) {
+  const objs = await getJSON('/wt/map_obj.json'), b = infoBounds(info); if (!Array.isArray(objs) || !b) return null;
+  const at = (x, y) => [b.minX + x * (b.maxX - b.minX), b.maxZ - y * (b.maxZ - b.minZ)], fields = [], points = [];
+  for (const o of objs) {
+    if (isStrip(o)) fields.push(at((o.sx + o.ex) / 2, (o.sy + o.ey) / 2));
+    else if (isBase(o)) points.push(at(o.x, o.y));
+  }
+  if (!(fields.length + points.length)) return null;
+  const found = [];
+  for (const e of INDEX.filter(i => bombing(i.mode) && spanFits(info, i.half))) {
+    const D = simData[e.id] = simData[e.id] || await getJSON(e.file); if (!D) continue;
+    const near = (list, p, m) => list.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < m), F = D.airfields.flatMap(t => t.list).map(q => fieldMid(q[2]));
+    const f = fields.filter(p => near(F, p, 500)).length, c = points.filter(p => near(D.bases.map(q => [q[1], q[2]]), p, 700)).length, all = fields.length + points.length;
+    if (f + c >= (e.mode === 'test' ? 1 : 2) && f + c >= 0.7 * all) found.push({ id: e.id, label: e.label, image: e.image, hits: f + c });
+  }
+  const top = Math.max(0, ...found.map(q => q.hits)), best = found.filter(q => q.hits === top);
+  if (best.length < 2 || !liveImg) return best[0] || null;
+  const tone = d => [0, 1, 2].map(k => { let t = 0; for (let i = k; i < d.length; i += 4) t += d[i]; return t / (d.length / 4); }), L = tone(thumb(liveImg));          // the same places in summer and winter: the colours tell them apart
+  for (const q of best) { const c = tone(thumb(await loadImg(q.image + '?v=2.0'))); q.off = Math.hypot(...c.map((v, i) => v - L[i])); }
+  return best.sort((a, c) => a.off - c.off)[0];
+}
+async function useMap(best) {                  // the game shows this map: switch to it, and to its game mode
+  changeMode(INDEX.find(i => i.id === best.id).mode);
+  if (S.map !== best.id || !M || M.map !== best.id) { S.map = best.id; save(); $('selMap').value = S.map; await loadMission(); }
+  await loadReference(true); liveButtons();
 }
 async function watchGame() {
   if (HAS_SERVER) {
@@ -340,13 +420,10 @@ async function watchGame() {
       offMatch(gen);
       if (gen !== liveGen) {                      // a new match (or the first one we see)
         try {
-          const best = await identify(await loadImg('/wt/map.img?t=' + Date.now()), info);
-          if (liveGen !== null) resetSide();
-          liveGen = gen; liveBest = liveMapId = best && best.id;
-          if (best) {
-          if (S.map !== best.id) { S.map = best.id; save(); $('selMap').value = S.map; await loadMission(); }
-          await loadReference(true);
-          setNote("Match detected: {0}. Using the game's own map picture.", best.label); }
+          const img = await loadImg('/wt/map.img?t=' + Date.now()), best = await identify(img, info) || await identifySim(info, img);
+          if (gen !== triedGen) { if (liveGen !== null) resetSide(); triedGen = gen; }
+          liveGen = best ? gen : -1; liveBest = liveMapId = best && best.id;          // not recognised yet: the airfields may still be missing from the list, so it asks again
+          if (best) { await useMap(best); setNote("Match detected: {0}. Using the game's own map picture.", best.label); }
         } catch (e) { /* game server busy: try again next time */ }
       } else liveMapId = liveBest;
     } else if (info === null || info.valid === false) { liveMapId = null; }
@@ -382,7 +459,7 @@ function loop() {
   setOffline(off);
   if (live || off) { showLive(true); drawLive(W, H, d); }
   else { showLive(false); view = { k: 1, ox: 0, oy: 0, d }; waiting(W, H); }
-  drawShots(W, H, d); hud();
+  drawShots(W, H, d); hud(); cycleBox(); baseBox();
 }
 // The offline map shows what the mission files say: sites, short-range AA, airfields and planned units. It has a view of its own; that of the live map comes back afterwards.
 const OFFLINE_NOTE = 'Offline map: positions from the mission files, nothing on it is live.';
@@ -391,7 +468,7 @@ function setOffline(on) {
   if (!!lv.off === on) return;
   lv.off = on; if (M) placeSites(); focus.on = false; focus.glide = null; zoomGoal = null;
   if (on) { S.keep = { follow: S.liveFollow, span: S.liveSpan }; S.liveFollow = false; S.liveSpan = mapSize() * 1.04; lv.cx = lv.cz = 0; lv.last = player = null; game.objs = []; setNote(OFFLINE_NOTE); }
-  else { if (S.keep) { S.liveFollow = S.keep.follow; S.liveSpan = S.keep.span; delete S.keep; } if (noteNow[0] === OFFLINE_NOTE) setNote(''); }
+  else { keptView(); if (noteNow[0] === OFFLINE_NOTE) setNote(''); }
   $('bFollow').hidden = on; save(); liveButtons();
 }
 function waiting(W, H) {
@@ -436,7 +513,7 @@ const standing = () => (M.V[S.era] || []).filter(v => !v.lost);
 function noteTurns(objs) {                     // objs as the game lists them: launchers are "SAM", all radars "Radar"
   if (!M || lv.off || off.gen === null) return;
   const now = performance.now(), seen = new Set(); let news = false;
-  const units = objs.filter(o => /^(sam|spaa|radar)$/i.test(o.icon || '') && Number.isFinite(o.x) && Number.isFinite(o.y)).map(o => ({ ...gameXZ(o.x, o.y), radar: /radar/i.test(o.icon), foe: isEnemy(o) }));
+  const units = objs.filter(o => /^(sam|spaa|radar)$/i.test(o.icon || '') && hasPos(o)).map(o => ({ ...gameXZ(o.x, o.y), radar: /radar/i.test(o.icon), foe: isEnemy(o) }));
   M.sites.forEach((s, i) => {
     if (s[1] === 'ews') return;
     const say = [];
@@ -482,10 +559,10 @@ const OFF_KEY = 'off.v1', off = { set: new Set(), gen: null };
 const offId = i => [M.map, M.variant, M.sites[i][0]].join('|');
 const siteOff = i => typeof i === 'number' && off.set.size > 0 && off.set.has(offId(i));        // chosen targets that are no SAM sites have a text for a number
 const offList = () => M ? M.sites.map((q, i) => i).filter(siteOff) : [];
-function offChanged() { try { sessionStorage.setItem(OFF_KEY, JSON.stringify({ gen: off.gen, ids: [...off.set] })); } catch { /* only for reloads */ } siteNote(); lv.dirty = true; }
+function offChanged() { noteDown(OFF_KEY, { gen: off.gen, ids: [...off.set] }); siteNote(); lv.dirty = true; }
 function offMatch(gen) {                       // called with the number of the match the game shows
   gen = String(gen); if (off.gen === gen) return;
-  if (off.gen === null) { try { const o = JSON.parse(sessionStorage.getItem(OFF_KEY)); if (o && (o.gen === gen || o.gen === null)) for (const k of o.ids) off.set.add(k); const a = JSON.parse(sessionStorage.getItem(SEEN_KEY)); if (a && a.gen === gen) { seenAA.list = a.list; for (const k of a.flips || []) flips.add(k); seenShips.list = a.ships || []; for (const [k, t] of a.turns || []) turns.set(k, t); if (M) placeSites(); } } catch { /* nothing kept */ } }
+  if (off.gen === null) { try { const o = noted(OFF_KEY); if (o && (o.gen === gen || o.gen === null)) for (const k of o.ids) off.set.add(k); const a = noted(SEEN_KEY); if (a && a.gen === gen) { seenAA.list = a.list; for (const k of a.flips || []) flips.add(k); seenShips.list = a.ships || []; for (const [k, t] of a.turns || []) turns.set(k, t); if (M) placeSites(); } } catch { /* nothing kept */ } }
   else { off.set.clear(); lostPlaces.clear(); flips.clear(); turns.clear(); if (M) placeSites(); seenShips.list = []; seenAA.list = []; heatReset(); huntReset(); }          // a new match: everything stands again
   off.gen = gen; offChanged();
 }
@@ -496,7 +573,7 @@ const planNow = () => planned && planned.key === M.map + '_' + M.variant ? plann
 const FRONT = ['depot', 'fuel', 'ammo'];       // factories, fuel and ammo storages: their SPAA count even if nobody has spotted them
 function noteFront() {
   const plan = planNow(); if (!plan) return;
-  const houses = game.objs.filter(o => isBuilding(o) && Number.isFinite(o.x) && Number.isFinite(o.y)).map(o => ({ ...gameXZ(o.x, o.y), foe: isEnemy(o) })), before = [...flips].join();
+  const houses = game.objs.filter(o => isBuilding(o) && hasPos(o)).map(o => ({ ...gameXZ(o.x, o.y), foe: isEnemy(o) })), before = [...flips].join();
   plan.P.forEach(([kind, team, x, z], i) => {
     if (!FRONT.includes(kind)) return;
     const here = houses.filter(q => Math.hypot(q.x - x, q.z - z) < plan.P[i].r + 300); if (!here.length || here.some(q => q.foe !== here[0].foe)) return;       // out of sight or both sides: as before
@@ -510,12 +587,12 @@ function noteFront() {
 const SHIP_NEAR = 800, SHIP_SPEED = 25, OWN_TIME = 60000, seenShips = { list: [], n: '' };          // metres, m/s: how far from there it may turn up and still be the same one
 function noteShips() {
   const now = Date.now(), here = sideKey(), mine = seenShips.list.filter(q => q.key === here), pairs = [], had = new Set(), used = new Set();
-  const ships = game.objs.filter(o => gameKind(o) === 'ship' && isEnemy(o) && Number.isFinite(o.x) && Number.isFinite(o.y)).map(o => ({ ...gameXZ(o.x, o.y), dx: o.dx, dy: o.dy, icon: String(o.icon || '') }));
+  const ships = game.objs.filter(o => gameKind(o) === 'ship' && isEnemy(o) && hasPos(o)).map(o => ({ ...gameXZ(o.x, o.y), dx: o.dx, dy: o.dy, icon: String(o.icon || '') }));
   ships.forEach((s, i) => mine.forEach(q => { const m = Math.hypot(q.x - s.x, q.z - s.z); if (m < SHIP_NEAR + SHIP_SPEED * (now - q.t) / 1000) pairs.push([m, i, q]); }));
   for (const [, i, q] of pairs.sort((a, b) => a[0] - b[0])) if (!used.has(i) && !had.has(q)) { used.add(i); had.add(q); Object.assign(q, ships[i], { t: now, away: false }); }
   ships.forEach((s, i) => { if (!used.has(i)) { const q = { key: here, ...s, t: now, away: false }; seenShips.list.push(q); had.add(q); } });
   for (const q of mine) if (!had.has(q)) q.away = true;
-  const own = game.objs.filter(o => gameKind(o) === 'ship' && !isEnemy(o) && Number.isFinite(o.x) && Number.isFinite(o.y)).map(o => gameXZ(o.x, o.y));
+  const own = game.objs.filter(o => gameKind(o) === 'ship' && !isEnemy(o) && hasPos(o)).map(o => gameXZ(o.x, o.y));
   seenShips.list = seenShips.list.filter(q => !(q.away && q.key === here && now - q.t < OWN_TIME && own.some(e => Math.hypot(e.x - q.x, e.z - q.z) < SHIP_NEAR)));
   const n = seenShips.list.map(q => +q.away).join(''); if (n !== seenShips.n) { seenShips.n = n; seenAA.n = -1; lv.dirty = true; }
 }
@@ -535,7 +612,7 @@ function noteSpaa() {                          // after each list from the game
   noteFront(); noteShips(); const now = Date.now(), here = sideKey(), mine = seenAA.list.filter(q => q.key === here), taken = new Set();
   const posts = [...(M.AV && M.AV[S.era] || []).map(q => [q[2], q[3]]), ...(planned && planned.V && planned.V[S.era] || []).map(q => [q[3], q[4]])];
   for (const o of game.objs) {
-    if (gameKind(o) !== 'ad' || !isEnemy(o) || !Number.isFinite(o.x) || !Number.isFinite(o.y)) continue;
+    if (gameKind(o) !== 'ad' || !isEnemy(o) || !hasPos(o)) continue;
     const g = gameXZ(o.x, o.y); let best = null, bd = Infinity;
     for (const q of mine) { const m = Math.hypot(q.x - g.x, q.z - g.z), most = q.stands ? 60 : 60 + 40 * Math.min(20, (now - q.t) / 1000); if (!taken.has(q) && m < most && m < bd) { bd = m; best = q; } }
     if (!best) seenAA.list.push(best = { key: here, x0: g.x, z0: g.z, t0: now, stands: false });
@@ -543,9 +620,9 @@ function noteSpaa() {                          // after each list from the game
     if (Math.hypot(g.x - best.x0, g.z - best.z0) > 25) Object.assign(best, { x0: g.x, z0: g.z, t0: now, stands: false });      // it drives
     else if (!best.stands && now - best.t0 >= 3000 && posts.some(p => Math.hypot(p[0] - g.x, p[1] - g.z) < 200)) { best.stands = true; seenAA.n = -1; }
   }
-  const own = game.objs.filter(o => gameKind(o) === 'ad' && !isEnemy(o) && Number.isFinite(o.x) && Number.isFinite(o.y)).map(o => gameXZ(o.x, o.y));      // a friendly one at the very place: it was listed in red for a moment
+  const own = game.objs.filter(o => gameKind(o) === 'ad' && !isEnemy(o) && hasPos(o)).map(o => gameXZ(o.x, o.y));      // a friendly one at the very place: it was listed in red for a moment
   seenAA.list = seenAA.list.filter(q => q.t === now || q.key !== here || !own.some(e => Math.hypot(e.x - q.x, e.z - q.z) < 60)).filter(q => q.stands || now - q.t < 20000);
-  if (seenAA.list.length !== seenAA.n) { seenAA.n = seenAA.list.length; try { sessionStorage.setItem(SEEN_KEY, JSON.stringify({ gen: off.gen, list: seenAA.list, flips: [...flips], ships: seenShips.list, turns: [...turns] })); } catch { /* only for reloads */ } lv.dirty = true; }
+  if (seenAA.list.length !== seenAA.n) { seenAA.n = seenAA.list.length; noteDown(SEEN_KEY, { gen: off.gen, list: seenAA.list, flips: [...flips], ships: seenShips.list, turns: [...turns] }); lv.dirty = true; }
 }
 // Not counted: the ones beside a SAM site you disabled, and one that is out of sight at a place your munition has hit.
 function knownSpaa() {
@@ -691,8 +768,7 @@ function drawSafeZone(d) {
     if (w <= 0 || h <= 0) return;
     x.imageSmoothingEnabled = true; x.drawImage(mask, a, b, w, h, x0 + a * q, y0 + b * q, w * q, h * q);
     if (safe.tileP !== P) { safe.tile = stripeTile(P); safe.tileP = P; }
-    const ox = ((x0 % P) + P) % P, oy = ((y0 % P) + P) % P;                 // the stripes stick to the ground while you pan
-    x.globalCompositeOperation = 'source-in'; x.translate(ox, oy); x.fillStyle = x.createPattern(safe.tile, 'repeat'); x.fillRect(-ox, -oy, W, H);
+    fillTiles(x, safe.tile, P, x0, y0, W, H);
   });
   ctx.restore();
 }
@@ -818,14 +894,21 @@ function choosePreset(id) {
   setView(S.before || {}); if (id) setView(PRESETS[id]); else S.before = null;
   S.preset = id; save(); syncButtons(); loadPlanned();
 }
+const SHOW_BOXES = [['lr', 'kLr'], ['sr', 'kSr'], ['ews', 'kEws'], ['aa', 'kAa'], ['aaRng', 'kAaRng'], ['fr', 'kFr'], ['veh', 'kVeh'], ['rng', 'kRng'], ['det', 'kDet'], ['lbl', 'kLbl'], ['me', 'kMe'], ['grid', 'kGrid'], ['cap', 'kCap'], ['poi', 'kPoi'], ['focus', 'kFocus'], ['track', 'kTrack'], ['fuel', 'kFuel'], ['homeLine', 'kHome']];          // which box of the panel switches which part of S.show
 function syncButtons() {
+  for (const [name, on] of [['sim', sim()], ['sb', S.mode === 'sim'], ['test', S.mode === 'test']]) document.body.classList.toggle(name, on); if (sim() && S.sim.plane && !load.wait) loadData();
+  if (document.activeElement !== $('plane')) planeShow();
+  for (const e of document.querySelectorAll('[data-gamemode]')) e.setAttribute('aria-pressed', e.dataset.gamemode === S.mode);
+  for (const e of document.querySelectorAll('[data-sim]')) { const [a, b] = e.dataset.sim.split('.'); e.checked = b ? S.sim[a][b] : S.sim[a]; e.disabled = b ? !S.unitsOn[a] : (a.startsWith('say') || a === 'glow') && !S.sim.cycle; }
   if (S.preset && !PRESETS[S.preset]) S.preset = '';
   for (const e of document.querySelectorAll('[data-preset]')) e.setAttribute('aria-pressed', e.dataset.preset === (S.preset || ''));
   $('bSwap').textContent = tr('Sides: ') + tr(S.swapped ? 'mirrored' : 'standard') + (side.manual ? tr(' (manual)') : side.team ? tr(' (auto)') : ''); $('bSwap').setAttribute('aria-pressed', S.swapped);
-  $('bTeam').textContent = tr(S.myTeam === 1 ? 'Redfor' : 'Bluefor'); $('bTeam').className = S.myTeam === 1 ? 'red' : 'blue';       // team 1 owns the S-300, team 2 the NATO SAMs
-  for (const [k, id] of [['lr', 'kLr'], ['sr', 'kSr'], ['ews', 'kEws'], ['aa', 'kAa'], ['aaRng', 'kAaRng'], ['fr', 'kFr'], ['veh', 'kVeh'], ['rng', 'kRng'], ['det', 'kDet'], ['lbl', 'kLbl'], ['me', 'kMe'], ['poi', 'kPoi'], ['focus', 'kFocus'], ['track', 'kTrack'], ['fuel', 'kFuel'], ['homeLine', 'kHome']]) $(id).checked = S.show[k];
+  $('bTeam').textContent = sim() ? tr(S.myTeam === 1 ? 'My side: Allies' : 'My side: Axis') + (side.team ? tr(' (auto)') : '') : tr(S.myTeam === 1 ? 'Redfor' : 'Bluefor'); $('bTeam').className = sim() ? '' : S.myTeam === 1 ? 'red' : 'blue';       // team 1 owns the S-300, team 2 the NATO SAMs
+  $('cGrid').value = S.gridCol; $('rGrid').value = S.gridW; $('vGrid').textContent = S.gridW + ' px'; $('rGridA').value = S.gridA; $('vGridA').textContent = S.gridA + '%';
+  for (const k of ['grid', 'cap']) if (S.show[k] === undefined) S.show[k] = true;
+  for (const [k, id] of SHOW_BOXES) $(id).checked = S.show[k];
   $('rIcon').value = S.icon; $('vIcon').textContent = S.icon + '%';
-  for (const e of document.querySelectorAll('[data-sb]')) { e.checked = S.sb[e.dataset.sb]; if (SUB_OF[e.dataset.sb]) e.disabled = !S.sb[SUB_OF[e.dataset.sb]]; }
+  for (const e of document.querySelectorAll('[data-sb]')) { e.checked = S.sb[e.dataset.sb]; if (SUB_OF[e.dataset.sb]) e.disabled = !S.sb[SUB_OF[e.dataset.sb]] && !(sim() && GLIDE.some(b => b.key === e.dataset.sb)); }
   for (const e of document.querySelectorAll('[data-all]')) { e.checked = S.all[e.dataset.all]; if (e.dataset.all !== 'on') e.disabled = !S.all.on && !S.offline; }
   for (const e of document.querySelectorAll('[data-unit]')) { const [who, kind] = e.dataset.unit.split('.'); e.checked = S.units[who][kind]; e.disabled = !S.unitsOn[who]; }
   for (const e of document.querySelectorAll('[data-side]')) e.checked = S.unitsOn[e.dataset.side];
@@ -834,8 +917,12 @@ function syncButtons() {
   $('rFocus').value = S.focusSec; $('vFocus').textContent = tr('{0} s', S.focusSec); $('rFocus').disabled = !S.show.focus;
   $('rHeat').value = S.heatMin; $('vHeat').textContent = tr('{0} min', S.heatMin); $('rHeat').disabled = !S.sb.heat;
   $('selNear').value = S.nearN; $('selNearCol').value = S.nearCol;
-  $('selBeep').value = S.beep; $('rLoud').value = S.loud; $('vLoud').textContent = S.loud + '%';
-  $('selBeep').disabled = $('bBeep').disabled = $('rLoud').disabled = !S.sb.cue || !S.sb.cueSnd;
+  for (const [n, on] of [['', S.sb.cue && S.sb.cueSnd], ['2', cycleTalks()]]) {        // one volume for the launch cue and the reward cycle
+    $('rLoud' + n).value = S.loud; $('vLoud' + n).textContent = S.loud + '%';
+    $('rLoud' + n).disabled = !on;
+  }
+  $('selBeep').value = S.beep; $('selBeep').disabled = $('bBeep').disabled = !S.sb.cue || !S.sb.cueSnd;
+  for (const k of ['minute', 'end']) { const e = document.querySelector(`[data-voice=${k}]`); e.value = cycleVoice(k); e.disabled = document.querySelector(`[data-try=${k}]`).disabled = !S.sim.cycle || !S.sim[k === 'end' ? 'sayEnd' : 'sayMinute']; }
   $('kOffline').checked = S.offline; $('kUpd').checked = S.updOn; munButtons(); $('selMun').disabled = $('bKey').disabled = !S.show.track; trackNote();
   siteNote(); soundNote(); advNote(); foldSide(); lv.dirty = true;
 }
@@ -850,16 +937,17 @@ async function pollGame() {
       game.objs = game.ok ? tidyObjects(objs) : [];
       if (Array.isArray(objs)) game.t = performance.now();
       if (info && info.valid === false) lv.last = null;         // match over
-      const me = game.objs.find(o => o.icon === 'Player');
+      const me = game.objs.find(o => o.icon === 'Player'); if (me) cycle.me = Date.now();
       player = me ? Object.assign(gameXZ(me.x, me.y), { dx: me.dx, dy: me.dy }) : null;
       if (player) { lv.last = player; shotLog.push({ t: performance.now(), ...player }); if (shotLog.length > 40) shotLog.shift(); }
       turnedAway();
       heatTracks();
-      sideFromGame(); noteSpaa();
+      sideFromGame(); if (bombing(M.mode)) noteBases(); else noteSpaa();
     } catch { player = null; game.ok = false; game.info = null; }
   } else { player = null; game.ok = false; }
   setTimeout(pollGame, game.ok ? 250 : 1000);
 }
+const hasPos = o => Number.isFinite(o.x) && Number.isFinite(o.y), hasEnds = o => [o.sx, o.sy, o.ex, o.ey].every(Number.isFinite), isStrip = o => o.type === 'airfield' && hasEnds(o);          // what the game's list gives: one place, or the two ends of a runway
 const gameXZ = (x, y) => { const a = game.info.map_min, b = game.info.map_max; return { x: a[0] + x * (b[0] - a[0]), z: b[1] - y * (b[1] - a[1]) }; };
 
 // ---------- the map ----------
@@ -899,7 +987,7 @@ const focus = { on: false, x: NaN, z: NaN, seen: -1e9, since: 0, span: 0, let: f
 const FOCUS_NEW = 30, FOCUS_GONE = 1500, FOCUS_GLIDE = 700;     // metres that make it a new marker; ms without it before going back; ms of the flight there
 function glideFrom(ms) { focus.glide = lv.T ? { cx: lv.vx, cz: lv.vz, span: lv.mpp * Math.min(cv.width, cv.height), at: performance.now(), ms } : null; lv.dirty = true; }
 function focusStep(now) {
-  const want = S.show.focus, o = want && game.ok && game.objs.find(q => gameKind(q) === 'poi' && Number.isFinite(q.x) && Number.isFinite(q.y));
+  const want = S.show.focus, o = want && game.ok && game.objs.find(q => gameKind(q) === 'poi' && hasPos(q));
   let fresh = false;
   if (o) {
     const p = gameXZ(o.x, o.y); fresh = !(Math.hypot(p.x - focus.x, p.z - focus.z) < FOCUS_NEW);
@@ -934,13 +1022,13 @@ function drawLive(W, H, d) {
   const [u, v] = w2r(cx, cz), keepT = T, keepV = view;
   T = lv.T = { s: k, tx: W / 2 - k * u, ty: H / 2 - k * v }; view = lv.view = { k: 1, ox: 0, oy: 0, d };
   ctx.fillStyle = '#0b0f11'; ctx.fillRect(0, 0, W, H);
-  drawMapPic(W, H, k);
+  drawMapPic(W, H, k); if (bombing(M.mode)) drawGrid(W, H, d);
   boxK = 0.62 + 0.38 * Math.max(0, Math.min(1, (m2px(1000) / d - 15) / 85));       // full size from 100 px per km
   if (!lv.off) drawHeat(W, H, d);
   spots = [];
-  drawPlanned(d);
+  drawPlanned(d); if (bombing(M.mode)) drawFields(d);
   drawAuras(d);
-  drawGameObjects(d);
+  drawGameObjects(d); if (bombing(M.mode)) { drawBases(d); drawCapture(d); }
   keepClear(W, H, d); placeSiteCues(W, H, d); if (!lv.off) placeHeatText(W, H, d); drawRangeRings(W, H, d);
   drawOverlay();
   drawReach(W, H, d);
@@ -948,7 +1036,9 @@ function drawLive(W, H, d) {
   drawMeasures(W, H, d);
   drawHome(W, H, d);
   drawBoxes(d);
+  drawRuler(W, H, d);
   drawMe(d);                                   // again, so the lines do not cover your aircraft
+  if (bombing(M.mode)) drawGridNames(W, H, d);
   drawScale(W, H, d); boxK = 1;
   T = keepT; view = keepV;
 }
@@ -965,6 +1055,296 @@ function gameKind(o) {
   if (/ship|boat|naval/i.test(t)) return 'ship';
   return 'ground';
 }
+// ---------- Simulator Battles: bases and airfields ----------
+// A base is a mission point in the game's list, red to bomb or blue to defend. The mission files (data/sim_*.json) hold every place where one can stand. When a base is gone, its slot
+// waits M.respawn seconds; then the game picks a free place by chance, in land its side still holds and not close to another base. So only the time is known, not the place.
+const isBlue = o => { const c = parseInt(gameColour(o).slice(1), 16), r = c >> 16, b = c & 255; return b > 130 && b > r * 1.7; };
+const isBase = o => /bombing_point|defending_point/i.test(String(o.type || '') + ' ' + String(o.icon || '')) && hasPos(o);
+const bases = { up: new Map(), gone: [], since: 0, heard: 0, text: '' };
+const BASE_GAP = 3000, BASE_LATE = 180, BASE_KEY = 'bases.v1';           // ms without the icon until it counts as destroyed; seconds after the time is up until a timer is dropped
+function baseReset() { bases.up.clear(); bases.gone.length = 0; bases.since = bases.heard = 0; }
+function baseSave() { noteDown(BASE_KEY, { gen: liveGen, map: M.map, gone: bases.gone }); }
+function noteBases() {
+  const now = Date.now(), P = game.objs.filter(isBase).map(o => ({ ...gameXZ(o.x, o.y), foe: !/defending/i.test(String(o.type) + o.icon) && !isBlue(o) })), at = p => q => Math.hypot(q.x - p.x, q.z - p.z) < 300;
+  if (!P.length && !game.objs.some(o => o.type === 'airfield')) return;          // an empty list: nothing was destroyed, the game just shows nothing
+  if (!bases.since) {
+    bases.since = now;
+    const k = noted(BASE_KEY); if (k && k.gen === liveGen && k.map === M.map) bases.gone = k.gone;        // the page was opened again in the same match
+  }
+  const pause = bases.heard && now - bases.heard > 2 * BASE_GAP; bases.heard = now;
+  for (const p of P) {
+    const old = [...bases.up.values()].find(at(p)), back = bases.gone.findIndex(at(p));
+    if (back >= 0) { bases.gone.splice(back, 1); baseSave(); }                   // it stands there, so its icon was only away for a moment
+    if (old) { old.last = now; if (old.foe !== p.foe) { old.foe = p.foe; if (!p.foe) dropBase(old); } continue; }          // before you join a side the game shows the bases in the colours of the other one
+    bases.up.set(Math.round(p.x / 200) + ',' + Math.round(p.z / 200), { ...p, last: now }); if (now - bases.since < 5000 || back >= 0) continue;
+    const due = bases.gone.findIndex(q => q.foe === p.foe && (now - q.at) / 1000 > M.respawn * 0.8); if (due >= 0) { bases.gone.splice(due, 1); baseSave(); }          // the new one of the oldest slot
+  }
+  const left = pause ? [] : [...bases.up].filter(([, q]) => now - q.last > BASE_GAP), many = left.length > 2;          // three at the very same time were not bombed: the game stopped listing them
+  for (const [key, q] of left) { bases.up.delete(key); if (!many) { bases.gone.push({ x: q.x, z: q.z, foe: q.foe, at: q.last }); baseSave(); } dropBase(q); }
+  if (pause) for (const q of bases.up.values()) q.last = Math.max(q.last, now - BASE_GAP / 2);
+  const n = bases.gone.length; bases.gone = bases.gone.filter(q => (now - q.at) / 1000 < M.respawn + BASE_LATE); if (n !== bases.gone.length) baseSave();
+}
+const chosenBases = () => marks.filter(q => q.name === 'Base' && M && q.map === M.map);
+function dropBase(q) {                         // destroyed: no longer a target of yours
+  for (let i = marks.length - 1; i >= 0; i--) if (marks[i].name === 'Base' && Math.hypot(marks[i].x - q.x, marks[i].z - q.z) < 500) { marks.splice(i, 1); siteNote(); }
+}
+// ---------- bomb load ----------
+// What to hang under your aircraft for the chosen bases, drawn like the row of slots in the game's loadout manager. The arithmetic is in js/bombs.js.
+const load = { D: null, wait: null, at: -1, list: [], key: '' };
+const loadData = () => load.wait = load.wait || getJSON('data/bombs.json').then(d => { load.D = d; loadShow(); });
+const myPlane = () => load.D && load.D.P.find(q => q.n === S.sim.plane);
+const letters = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]/gu, '');
+const planeName = p => (S.lang === 'ru' && p.r || p.n).replace(/^[^\p{L}\p{N}(«“'"]+/u, ''),           // without the game's own signs for a country, which only its font can draw: the flag says it
+   planeBR = p => br(p.b);
+function planeFind(text) {                     // letters and digits only, so "f16c", "F-16 C" and "f 16c" find the same; names that start with it come first
+  const q = letters(text); if (!q || !load.D) return [];
+  const hits = []; for (const p of load.D.P) { let best = 9; for (const t of [p.n, p.s, p.r]) if (t) { const w = letters(t), i = w.indexOf(q); if (i >= 0) best = Math.min(best, w === q ? 0 : i === 0 ? 1 : 2); } if (best < 9) hits.push([best, p]); }
+  return hits.sort((a, b) => a[0] - b[0] || a[1].n.length - b[1].n.length || a[1].n.localeCompare(b[1].n)).slice(0, 12).map(q => q[1]);
+}
+function flagOn(el, p) { el.hidden = !p; if (p) el.style.backgroundPosition = p.k * 100 / (load.D.flags - 1) + '% 0'; }       // p.k: which flag of data/flags.webp, the one the plane has in the game's hangar
+function planeShow() { const p = myPlane(); $('plane').value = p ? planeName(p) : load.D ? '' : S.sim.plane || ''; flagOn($('planeFlag'), p); }
+function planeList(open) {
+  const el = $('planeList'), box = $('plane'); load.list = open ? planeFind(box.value) : []; load.at = -1;
+  el.innerHTML = ''; for (const p of load.list) { const li = document.createElement('li'); li.id = 'pl' + el.children.length; li.setAttribute('role', 'option'); li.innerHTML = '<b class="flag"></b><span></span><i></i>'; flagOn(li.firstChild, p); li.children[1].textContent = planeName(p); li.lastChild.textContent = tr('BR {0}', planeBR(p)); li.onpointerdown = e => { e.preventDefault(); planePick(p); }; el.append(li); }
+  el.hidden = !load.list.length; box.setAttribute('aria-expanded', !el.hidden); box.removeAttribute('aria-activedescendant');
+}
+function planePick(p) { S.sim.plane = p.n; save(); planeShow(); planeList(false); loadShow(); }
+const LOAD_KIND = { plain: 'Free-fall bombs', guided: 'Guided bombs', fire: 'Incendiary bombs', mixed: 'Mixed bombs' };
+function loadShow() {
+  if (!sim() || !M) return;
+  const B = window.NORM_BOMBS, hp = B.health(rankOf(S.era)), n = chosenBases().length, want = n || 1, p = myPlane(), num = v => v.toLocaleString(LANGS[S.lang][1]);
+  $('baseHp').textContent = tr('Health of a base at {0}: {1}', eraLabel(S.era), num(hp));
+  $('baseCount').textContent = n ? tr('Bases chosen: {0}', n) : tr('Click the bases you want to bomb on the map. Until then this is for one base.'); $('bBases').hidden = !n;
+  const key = [S.sim.plane, want, hp, S.lang, !!load.D, S.sim.all].join('|'); if (key === load.key) return; load.key = key;
+  const box = $('loads'); box.innerHTML = ''; if (!p) return;
+  const add = (to, tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; to.append(e); return e; };
+  const name = b => nm(load.D.B[b][0]), list = l => l.map(([b, k]) => `${k} × ${name(b)}`).join(' + '), cols = load.D.cols;
+  const pic = (to, i, title) => { const e = add(to, 'span', 'slot' + (i >= 0 ? ' full' : '')); e.title = title; if (i >= 0) { e.setAttribute('role', 'img'); e.setAttribute('aria-label', title); e.style.backgroundPosition = `${i % cols * 100 / (cols - 1)}% ${Math.floor(i / cols) * 100 / (Math.ceil(WEAPON_PICS / cols) - 1)}%`; } return e; };
+  const every = B.plan(p, want, hp, load.D.B), loads = S.sim.all ? every : every.slice(0, 1);          // the first one pays best
+  if (!loads.length) { add(box, 'p', '', tr('With bombs alone this aircraft cannot destroy a base in one flight here.')); return; }
+  loads.forEach((r, i) => {
+    const c = add(box, 'div', 'load' + (i ? '' : ' top')), head = add(c, 'div', 'loadHead'); add(head, 'b', '', tr(LOAD_KIND[r.kind]));
+    add(head, 'span', '', p.M ? tr('Mass: {0} / {1} kg', num(Math.round(r.m)), num(p.M[0])) : tr('Mass: {0} kg', num(Math.round(r.m))));
+    const row = add(c, 'div', 'slots');
+    if (r.on) {                                // one square for each slot of the loadout manager, in its order
+      const on = new Map(r.on.map(([s, e]) => [s[1], e])), there = new Set(p.S.map(s => s[1])), last = Math.max(12, ...there);
+      for (let t = 0; t <= last; t++) { const e = on.get(t), q = pic(row, e ? e[0] : -1, e ? e[2] ? list(e[2]) : tr('Targeting pod') : ''); if (!there.has(t)) q.classList.add('none'); }
+    } else for (const [b, k] of r.counts) { const q = pic(row, load.D.B[b][4], `${k} × ${name(b)}`); add(q, 'i', '', '×' + k); }
+    add(c, 'div', 'what', list(r.counts));
+    const same = r.bases.every(q => JSON.stringify(q) === JSON.stringify(r.bases[0]));
+    if (same) add(c, 'div', 'dim', tr('Each base: {0}', list(r.bases[0]))); else r.bases.forEach((q, k) => add(c, 'div', 'dim', tr('Base {0}: {1}', k + 1, list(q))));
+    add(c, 'div', 'pay', tr('Reward multiplier: {0} of 10', r.mult.toLocaleString(LANGS[S.lang][1], { minimumFractionDigits: 1, maximumFractionDigits: 1 })) + (i && loads[0].pay - r.pay > loads[0].pay * 0.005 ? ' · ' + tr('{0}% less score', Math.round(100 - 100 * r.pay / loads[0].pay)) : ''));
+    if (r.n < want) add(c, 'div', 'few', tr('Enough for {0} of {1} bases.', r.n, want));
+  });
+}
+const WEAPON_PICS = 207;                // pictures in data/weapons.webp
+const baseLeft = q => M.respawn - (Date.now() - q.at) / 1000;            // seconds until its slot is free again; below 0: any moment now
+const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function baseMark(x, y, col, d, k = 1) {       // a bomb target: ring, cross and dot, outlined in black
+  const r = 8 * d * k;
+  for (const [c, w] of [['#000', 5], [col, 2.4]]) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(x + u * r * 0.55, y + v * r * 0.55); ctx.lineTo(x + u * r * 1.45, y + v * r * 1.45); }
+    ctx.strokeStyle = c; ctx.lineWidth = w * d; ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(x, y, 2 * d, 0, 7); ctx.fillStyle = col; ctx.fill();
+}
+function drawBases(d) {
+  const mine = S.myTeam, shown = (foe, kind = 'base') => simOn(foe, kind), taken = [...bases.up.values(), ...bases.gone];
+  ctx.save(); ctx.lineCap = 'butt';
+  for (const [team, px, pz] of M.bases) {        // where one can stand: small empty diamonds
+    const foe = team !== mine; if (!shown(foe, 'spot') || taken.some(q => Math.hypot(q.x - px, q.z - pz) < 700)) continue;
+    const [x, y] = w2s(px, pz), r = (lv.off ? 6 : 4) * d; diamond(ctx, x, y, r);
+    ctx.globalAlpha = lv.off ? 1 : 0.7; ctx.strokeStyle = '#000'; ctx.lineWidth = 3.5 * d; ctx.stroke(); ctx.strokeStyle = foe ? '#ff7a70' : '#7db4ff'; ctx.lineWidth = 1.5 * d; ctx.stroke(); ctx.globalAlpha = 1; if (lv.off && foe) spot(x, y, px, pz, 'Base', 12);
+  }
+  for (const q of bases.up.values()) {
+    if (!shown(q.foe)) continue;
+    const [x, y] = w2s(q.x, q.z); baseMark(x, y, q.foe ? SIDE_RED : '#4da3ff', d); if (q.foe) spot(x, y, q.x, q.z, 'Base', 14);
+    if (shown(q.foe, 'dist')) farLabel(q, x, y, d, '#ffd0cc');
+  }
+  for (const q of bases.gone) {
+    if (!shown(q.foe, 'timer')) continue;
+    const [x, y] = w2s(q.x, q.z), left = baseLeft(q), r = 9 * d, part = Math.max(0, Math.min(1, left / M.respawn));
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#1a2024d0'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 5 * d; ctx.stroke(); ctx.strokeStyle = '#6b7479'; ctx.lineWidth = 2.6 * d; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * (1 - part)); ctx.strokeStyle = q.foe ? '#ff7a70' : '#7db4ff'; ctx.stroke();
+    ctx.beginPath(); for (const k of [-1, 1]) { ctx.moveTo(x - 3.5 * d, y - 3.5 * d * k); ctx.lineTo(x + 3.5 * d, y + 3.5 * d * k); } ctx.strokeStyle = '#b9c0c4'; ctx.lineWidth = 2 * d; ctx.stroke();
+    label(left > 0 ? clock(left) : tr('new base soon'), x, y - 15 * d, 13 * d, '#ffffff', 700, 'center');
+  }
+  ctx.restore();
+}
+function baseBox() {                           // the line in the corner: how many enemy bases stand, and when the next ones come
+  const el = $('bases'), on = sim() && lv.shown && !lv.off && simOn(true, 'timer') && M && bombing(M.mode) && (bases.up.size || bases.gone.length);
+  if (el.hidden === !!on) el.hidden = !on; if (!on) return;
+  const up = [...bases.up.values()].filter(q => q.foe).length, T = bases.gone.filter(q => q.foe).map(baseLeft).sort((a, b) => a - b);
+  const h = `<div class="foe"><b>${tr('Enemy bases')}: ${up}</b>${T.length ? `<span>${tr('next: {0}', T.map(t => t > 0 ? clock(t) : tr('any moment')).join(', '))}</span>` : ''}</div>`; if (h !== bases.text) el.innerHTML = bases.text = h;
+}
+// The point to capture in the air: the game lists it while that task runs, white or in the colour of the side that holds it.
+function drawCapture(d) {
+  if (!S.show.cap || lv.off) return;
+  for (const o of game.objs) if (/capture_?zone/i.test(o.type + ' ' + o.icon) && hasPos(o)) {
+    const q = gameXZ(o.x, o.y), [x, y] = w2s(q.x, q.z), col = isEnemy(o) ? SIDE_RED : isBlue(o) ? '#4da3ff' : '#ffffff';
+    diamond(ctx, x, y, 9 * d); ctx.strokeStyle = '#000'; ctx.lineWidth = 4 * d; ctx.lineJoin = 'miter'; ctx.stroke(); ctx.fillStyle = col; ctx.fill(); spot(x, y, q.x, q.z, 'Capture point', 14);
+  }
+}
+function farLabel(q, x, y, d, col) {           // distance and heading from you, under a mark
+  if (!player || !S.show.lbl) return; const b = Math.round(bearing(player.x, player.z, q.x, q.z)) % 360;
+  label(`${kmText(Math.hypot(q.x - player.x, q.z - player.z))} · ${String(b).padStart(3, '0')}°`, x, y + 27 * d, 12 * d, col, 700, 'center');
+}
+// The grid of the game's own map: lines, numbers from left to right, letters from top to bottom. Its place and distance come from the game; without a match from the size of the map.
+function drawGrid(W, H, d) {
+  const g = REF.grid; if (!S.show.grid || !g || !(g.sx > 0) || !(g.sz > 0)) return;
+  const [x0, y0] = w2s(REF.minX, REF.maxZ), [x1, y1] = w2s(REF.maxX, REF.minZ), top = Math.max(0, y0), left = Math.max(0, x0), low = Math.min(H, y1), right = Math.min(W, x1); ctx.save(); ctx.beginPath();
+  for (let k = Math.ceil((REF.minX - g.zx) / g.sx); g.zx + k * g.sx <= REF.maxX; k++) { const x = Math.round(w2s(g.zx + k * g.sx, 0)[0]) + 0.5; if (x > 0 && x < W) { ctx.moveTo(x, top); ctx.lineTo(x, low); } }
+  for (let k = Math.ceil((g.zz - REF.maxZ) / g.sz); g.zz - k * g.sz >= REF.minZ; k++) { const y = Math.round(w2s(0, g.zz - k * g.sz)[1]) + 0.5; if (y > 0 && y < H) { ctx.moveTo(left, y); ctx.lineTo(right, y); } }
+  ctx.globalAlpha = 0.45 * S.gridA / 100; ctx.strokeStyle = S.gridCol; ctx.lineWidth = S.gridW * d; ctx.stroke(); ctx.restore();
+}
+document.fonts.load('24px "PT Sans"').then(() => { lv.dirty = true; }, () => { });        // the letters of the game's own map: the same font and size
+function gridName(t, x, y, d) {                // x, y: its middle. A thin edge in the opposite shade keeps it readable on any ground
+  const n = parseInt(S.gridCol.slice(1), 16), dark = (n >> 16) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11 < 110;
+  ctx.font = `${24 * d}px "PT Sans", Segoe UI, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = (dark ? 2 : 3) * d;
+  ctx.strokeStyle = dark ? '#ffffff50' : '#000000a0'; ctx.strokeText(t, x, y + 8.4 * d); ctx.fillStyle = ctx.strokeStyle = S.gridCol; ctx.fillText(t, x, y + 8.4 * d); ctx.lineWidth = 0.6 * d; ctx.strokeText(t, x, y + 8.4 * d); ctx.textAlign = 'left';
+}
+function drawGridNames(W, H, d) {              // at all four edges of what you see of the map, so they stay in view when you zoom in; at the bottom above the buttons. Drawn last, over everything else on the map
+  const g = REF.grid; if (!S.show.grid || !g || !(g.sx > 0) || !(g.sz > 0)) return;
+  const [x0, y0] = w2s(REF.minX, REF.maxZ), [x1, y1] = w2s(REF.maxX, REF.minZ), top = Math.max(0, y0), left = Math.max(0, x0), low = Math.min(H, y1), right = Math.min(W, x1), size = 20 * d;
+  ctx.save(); ctx.globalAlpha = S.gridA / 100;
+  for (let k = 0; g.zx + (k + 0.5) * g.sx < REF.maxX; k++) { const x = w2s(g.zx + (k + 0.5) * g.sx, 0)[0]; if (x > left + size && x < right - size) for (const y of [top + 16 * d, Math.min(low - 15 * d, H - 62 * d)]) gridName(String(k + 1), x, y, d); }
+  for (let k = 0; k < 26 && g.zz - (k + 0.5) * g.sz > REF.minZ; k++) { const y = w2s(0, g.zz - (k + 0.5) * g.sz)[1]; if (y > top + size && y < low - size) for (const x of [left + 16 * d, right - 16 * d]) gridName(String.fromCharCode(65 + k), x, y, d); }
+  ctx.restore();
+}
+// ---------- the 15-minute reward cycle ("useful actions") ----------
+// Simulator Battles pay every 15 minutes, counted from the moment your aircraft appears (what players measured; the game's files do not say it). 80% comes with the message "Useful
+// actions", the rest when you land after it. A lost aircraft ends the cycle; the next one starts a new one. Your aircraft is there while the game's local page gives its state.
+const CYCLE = 900, CYCLE_KEY = 'cycle.v1', cycle = { on: false, start: 0, guess: false, away: 0, seenAway: false, me: 0, data: '', fresh: 0, paid: 0, flew: false, slow: 0, undo: null, text: '', saved: 0 };       // start: ms; paid: cycles you have landed for
+const cycleOver = () => cycle.start ? Math.max(0, Math.floor((Date.now() - cycle.start) / 1000 / CYCLE)) : 0;        // how many are complete
+function cycleSave() { cycle.saved = Date.now(); noteDown(CYCLE_KEY, cycle.on ? { at: cycle.saved, start: cycle.start, guess: cycle.guess, paid: cycle.paid, flew: cycle.flew } : null); }
+// Is your aircraft alive? Yes while its flight data streams. Lost (ms until it counts): the game says "not valid" (3000), no answer at all, the numbers of a moving aircraft stand
+// still (they never do in flight), or your marker is gone from a map list that still comes in (6000 each). All of them together mean a death ends the cycle however the game goes quiet.
+function aircraftLost(q, now) {
+  if (!q) return 6000;
+  if (q.valid === false || !['H, m', 'TAS, km/h'].every(k => q[k] !== undefined && Number.isFinite(+q[k]))) return 3000;
+  const t = JSON.stringify(q); if (t !== cycle.data || !(+q['TAS, km/h'] > 50)) { cycle.data = t; cycle.fresh = now; }
+  if (now - cycle.fresh >= 1500) return 6000;
+  return game.ok && cycle.me && now - cycle.me > 1500 ? 6000 : 0;
+}
+function noteCycle(q, now = Date.now()) {      // q: the game's state page, once a second; null: no answer
+  const limit = aircraftLost(q, now);
+  if (limit) {
+    if (!cycle.on) { cycle.seenAway = true; return; }
+    cycle.away = cycle.away || now; if (now - cycle.away >= limit) { Object.assign(cycle, { on: false, start: 0, seenAway: true, undo: null }); cycleSave(); }
+    return;
+  }
+  cycle.away = 0; const v = +q['TAS, km/h'] / 3.6;
+  if (!cycle.on) {
+    Object.assign(cycle, { on: true, start: now, guess: !cycle.seenAway && +q['TAS, km/h'] > 180, paid: 0, flew: false, slow: 0 });          // guess: already flying when the page was opened, so the start is later than the real one
+    const k = !cycle.seenAway && noted(CYCLE_KEY); if (k && now - k.at < 60000) Object.assign(cycle, { start: k.start, guess: !!k.guess, paid: k.paid, flew: k.flew });          // the page was opened again in flight
+  }
+  if (v > 50) { cycle.flew = true; cycle.slow = 0; } else if (v < 20 && cycle.flew) { cycle.slow = cycle.slow || now; if (now - cycle.slow > 3000) { cycle.paid = cycleOver(); cycle.flew = false; } } else cycle.slow = 0;      // 20 m/s: a carrier moves too
+  if (now - cycle.saved > 5000) cycleSave();
+}
+async function pollCycle() {
+  let wait = 1000;
+  if (HAS_SERVER) { const q = await getJSON('/wt/state').catch(() => null); noteCycle(q); if (!q && !cycle.on && !game.ok) wait = 3000; }
+  setTimeout(pollCycle, wait);
+}
+function cycleClick() {                        // the message has just appeared: count from now. Another click within 10 seconds takes it back
+  const now = Date.now(), u = cycle.undo;
+  if (u && now - u.at < 10000) { Object.assign(cycle, { start: u.start, guess: u.guess, undo: null }); cycleSave(); cycleBox(); return; }
+  cycle.undo = { at: now, start: cycle.start, guess: cycle.guess }; cycle.guess = false; cycle.saidEnd = now; const n = cycle.start ? Math.max(1, Math.round((now - cycle.start) / 1000 / CYCLE)) : 1;
+  cycle.start = now - n * CYCLE * 1000; cycleSave(); cycleBox();
+}
+const cycleShown = () => S.mode === 'sim' && lv.shown && !lv.off && S.sim.cycle && M && bombing(M.mode) && game.ok && cycle.on;
+function glow(on) { const e = $('glow'); e.classList.remove('on'); if (on) { void e.offsetWidth; e.classList.add('on'); } }       // two slow pulses, 5 seconds, at the edge of the map (index.html); also shown once when you switch it on
+const cycleVoice = k => ['voice-f', 'voice-k'].includes(S.sim.voice[k]) ? S.sim.voice[k] : S.beep;        // k: 'minute' or 'end'. Until you choose, the voice of the launch cue
+const cycleTalks = () => S.sim.cycle && (S.sim.sayMinute || S.sim.sayEnd);
+function cycleSay(now = Date.now()) {          // the voice and the green glow, once each: in the first 3 seconds after "one minute left" and after the end. Not when you have just clicked the timer: then you saw the message yourself
+  if (!(cycleTalks() || S.sim.glow) || !cycleShown() || !cycle.start) return;
+  const all = (now - cycle.start) / 1000, gone = all % CYCLE, left = CYCLE - gone;
+  if (S.sim.sayMinute && left <= 60 && left > 57 && now - (cycle.saidMinute || 0) > 30000) { cycle.saidMinute = now; beep('cycle-minute', cycleVoice('minute')); }
+  if (all >= CYCLE && gone < 3 && now - (cycle.saidEnd || 0) > 30000) { cycle.saidEnd = now; if (S.sim.sayEnd) beep('cycle-end', cycleVoice('end')); if (S.sim.glow) glow(true); }
+}
+setInterval(() => cycleSay(), 200);
+function cycleBox() {
+  const el = $('cycle'), on = cycleShown();
+  if (el.hidden === !!on) el.hidden = !on; if (!on) return;
+  const gone = cycle.start ? (Date.now() - cycle.start) / 1000 % CYCLE : 0, left = CYCLE - gone, due = cycle.start && cycleOver() > cycle.paid && cycle.flew;
+  const h = `<b>${tr('Reward cycle')}</b><span>${cycle.guess ? '≈ ' : ''}${clock(Math.ceil(left))}</span>` + (due ? `<em>${tr('Land now for the other 20%')}</em>` : '');
+  if (h !== cycle.text) { el.innerHTML = cycle.text = h; el.classList.toggle('soon', !!cycle.start && left <= 60); }
+  el.style.setProperty('--part', (gone / CYCLE * 100).toFixed(1) + '%');
+}
+// Airfields: the runway and the three other modules, exactly as the game places them: [kind, x, z, x, z, width].
+const MODULE = { r: ['Runway', '#e8ecea'], p: ['Parking', '#ffd84d'], s: ['Fuel storage', '#ff9d3c'], d: ['Living quarters', '#5ee0c8'] };
+const fieldMid = mods => { const r = mods.find(q => q[0] === 'r'); return [(r[1] + r[3]) / 2, (r[2] + r[4]) / 2]; };
+const rankOf = e => +e.slice(5).split('-')[0];
+const fieldKey = mods => fieldMid(mods).map(v => Math.round(v / 100)).join();
+const fieldTier = () => M.airfields.find(t => rankOf(S.era) >= t.r[0] && rankOf(S.era) <= t.r[1]) || M.airfields[0];
+function fieldOf(o) {                          // which airfield of the mission files the game shows: both ends of the runway have to fit, in either direction
+  const a = gameXZ(o.sx, o.sy), b = gameXZ(o.ex, o.ey); let best = null, bd = 600;
+  for (const t of [fieldTier(), ...M.airfields]) for (const q of t.list) {
+    const r = q[2].find(m => m[0] === 'r'), e = (u, v) => Math.hypot(u.x - r[1], u.z - r[2]) + Math.hypot(v.x - r[3], v.z - r[4]), m = Math.min(e(a, b), e(b, a));
+    if (m < bd) { bd = m; best = { team: q[0], row: q[1], mods: q[2], key: fieldKey(q[2]) }; }
+  }
+  return best;
+}
+function drawModules(mods, d, foe, faint = 1) {
+  const close = m2px(1000) / d; if (!simOn(foe, 'mods') || close < 45) return;
+  ctx.save(); ctx.lineJoin = 'miter'; ctx.globalAlpha = Math.min(1, (close - 45) / 30) * faint;
+  for (const [kind, x0, z0, x1, z1, w] of mods) {
+    const L = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / L * w / 2, nz = (x1 - x0) / L * w / 2, P = [[x0 + nx, z0 + nz], [x1 + nx, z1 + nz], [x1 - nx, z1 - nz], [x0 - nx, z0 - nz]].map(q => w2s(...q)), [name, col] = MODULE[kind];
+    ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.closePath();
+    if (kind !== 'r') { ctx.fillStyle = col + '2e'; ctx.fill(); }
+    ctx.strokeStyle = '#000b'; ctx.lineWidth = 4 * d; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 1.8 * d; ctx.stroke();
+    if (S.show.lbl && close > 110 && kind !== 'r') { const [x, y] = w2s((x0 + x1) / 2, (z0 + z1) / 2); label(tr(name), x, y + 4 * d, 12 * d, col, 700, 'center'); }
+  }
+  ctx.restore();
+}
+// The game hides an enemy airfield until somebody of your team has been within about 4.5 km of it. Until then the places where one can be are drawn faintly. At the start of the match the
+// game draws lots for the airfields, t.n[row - 1] of each row. It tries to keep them apart, but gives up after ten tries, so one that is known does not rule out its neighbours for certain.
+// Only when all of a row are known, the other places of that row go away.
+const PLACE_ALPHA = 0.38, FIELD_KEY = 'fields.v1';
+const fields = { gen: null, map: '', seen: new Map(), key: '', places: [] };          // seen: every airfield the game has shown in this match, by its place; it stays on the map
+function noteFields() {
+  if (fields.gen !== liveGen || fields.map !== M.map) {
+    Object.assign(fields, { gen: liveGen, map: M.map, key: '' }); fields.seen.clear();
+    const k = noted(FIELD_KEY); if (k && k.gen === liveGen && k.map === M.map) for (const q of k.seen) fields.seen.set(q.key, { ...q, at: Date.now() });
+  }
+  const now = Date.now(); let fresh = false;
+  for (const o of game.objs) if (isStrip(o)) { const f = fieldOf(o); if (!f) continue; if (!fields.seen.has(f.key)) fresh = true; fields.seen.set(f.key, { key: f.key, team: f.team, row: f.row, at: now }); }
+  if (game.objs.length && !game.objs.some(o => o.type === 'airfield')) for (const q of fields.seen.values()) q.at = now;          // the list has no airfields at all: that says nothing about any of them
+  if (fresh) noteDown(FIELD_KEY, { gen: fields.gen, map: fields.map, seen: [...fields.seen.values()] });
+}
+function fieldPlaces(known) {                  // known: [{ key, team, row }] -> [[team, row, modules], ...]: the places where one can still be
+  const key = [M.map, S.era, S.myTeam, ...known.map(f => f.key).sort()].join('|'); if (key === fields.key) return fields.places;
+  const has = new Set(known.map(f => f.key)), row = (t, team, n) => t.list.filter(q => q[0] === team && q[1] === n), full = (t, team, n) => { const L = row(t, team, n); return L.filter(q => has.has(fieldKey(q[2]))).length >= Math.min(L.length, t.n[n - 1] || 0); };
+  const fits = t => known.length && [1, 2, 3].every(n => full(t, S.myTeam, n)) && known.every(f => f.team !== S.myTeam || t.n[f.row - 1]), now = fieldTier(), t = fits(now) ? now : M.airfields.find(fits) || now;          // your own airfields tell which BR bracket it is, whatever is chosen in the menu
+  fields.key = key; return fields.places = t.list.filter(q => t.n[q[1] - 1] && !has.has(fieldKey(q[2])) && !full(t, q[0], q[1]));
+}
+// The anti-air of an airfield gets its places from the same file as the runway: about 15 fixed ones, more than there are vehicles (M.guns: how many of which, by side, BR and row). Which of
+// them are taken is not known. A vehicle the game shows itself replaces the mark at its place.
+function drawFieldAA(q, d, faint) {
+  const close = m2px(1000) / d; if (!simOn(true, 'aa') || close < 22 || !q[3]) return;
+  const real = game.objs.filter(o => o.type === 'ground_model' && isEnemy(o)).map(o => gameXZ(o.x, o.y)), rank = rankOf(S.era), A = ((M.guns[q[0]] || []).find(e => rank >= e[0][0] && rank <= e[0][1]) || [0, []])[1][q[1] - 1] || [];
+  ctx.save(); ctx.globalAlpha = Math.min(1, (close - 22) / 15) * faint * 0.6;
+  for (const [x, z] of q[3]) if (!real.some(p => Math.hypot(p.x - x, p.z - z) < 60)) mapSymbol('spaa', ...w2s(x, z), SIDE_RED, d);
+  ctx.globalAlpha = Math.min(1, (close - 22) / 15) * Math.max(faint, 0.7);
+  if (S.show.lbl && A.length) { const [x] = w2s(...fieldMid(q[2])), r = q[2].find(e => e[0] === 'r'), y = Math.max(...[...q[3], [r[1], r[2]], [r[3], r[4]]].map(p => w2s(...p)[1])); label(A.map(([n, name]) => `${n} × ${nm(name)}`).join(', '), x, y + 24 * d, 12.5 * d, '#ffd0cc', 700, 'center'); }
+  ctx.restore();
+}
+function drawField(team, mods, d, faint, gone) {
+  const r = mods.find(q => q[0] === 'r'), foe = team !== S.myTeam, [x, y] = w2s(...fieldMid(mods));
+  ctx.save(); ctx.globalAlpha = faint; strip(...r.slice(1, 5), foe ? SIDE_RED : SIDE_BLUE, d, foe); ctx.restore(); drawModules(mods, d, foe, faint);
+  if (gone) for (const [c, w] of [['#000', 5], ['#fff', 2.2]]) { ctx.beginPath(); for (const k of [-1, 1]) { ctx.moveTo(x - 6 * d, y - 6 * d * k); ctx.lineTo(x + 6 * d, y + 6 * d * k); } ctx.strokeStyle = c; ctx.lineWidth = w * d; ctx.stroke(); }
+}
+function drawFields(d) {
+  if (!lv.off) {
+    if (!game.ok) return; noteFields();
+    const seen = [...fields.seen.values()], now = Date.now(), all = new Map(M.airfields.flatMap(t => t.list).map(q => [fieldKey(q[2]), q]));
+    for (const q of fieldPlaces(seen)) if (q[0] !== S.myTeam && simOn(true, 'place')) { drawField(q[0], q[2], d, PLACE_ALPHA, false); drawFieldAA(q, d, 0.65); }          // your own ones the game shows from the start
+    for (const f of seen) if (unitOn(f.team !== S.myTeam ? 'enemy' : 'ally', 'airfield')) { const q = all.get(f.key), gone = now - f.at > 5000; drawField(f.team, q[2], d, 1, gone); if (f.team !== S.myTeam && !gone) drawFieldAA(q, d, 1); }          // no longer in the game's list: destroyed
+    return;
+  }
+  const t = fieldTier();                       // the offline map: every airfield that can be in use in this bracket
+  for (const q of t.list) { const [team, row, mods] = q; if (!t.n[row - 1]) continue; if (team !== S.myTeam) drawFieldAA(q, d, 1); if (unitOn(team !== S.myTeam ? 'enemy' : 'ally', 'airfield')) drawField(team, mods, d, 1, false); }
+}
 const gameColour = o => typeof o.color === 'string' && /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : '#cccccc';
 function isEnemy(o) { const c = parseInt(gameColour(o).slice(1), 16), r = c >> 16, g = c >> 8 & 255, b = c & 255; return r > 130 && r > g * 1.7 && r > b * 1.7; }    // the game draws enemies red
 // The in-game map's own symbols, measured from screenshots of it (game pixels around the middle of the symbol).
@@ -980,6 +1360,7 @@ const MAP_SYMBOL = {
 const SYMBOL_OF = { structure: 'building', wheeled: 'dot', spaa: 'spaa', airdefence: 'spaa', lighttank: 'bar', mediumtank: 'arch', tankdestroyer: 'spg', artillery: 'spg' };      // 'arch': what the game's map drew for all "MediumTank" units compared so far (two convoys)
 MAP_SYMBOL.building = MAP_SYMBOL.storage;          // buildings are boxes, like the planned depots and storages
 let boxK = 1;                                  // buildings are drawn smaller when the map is zoomed out
+function diamond(x, u, v, r) { x.beginPath(); x.moveTo(u, v - r); x.lineTo(u + r, v); x.lineTo(u, v + r); x.lineTo(u - r, v); x.closePath(); }
 function mapSymbol(name, x, y, col, d) {
   if (name === 'building' || name === 'storage') d *= boxK;
   const q = MAP_SYMBOL[name]; ctx.beginPath();
@@ -1026,7 +1407,7 @@ function drawPlanned(d) {
   const who = t => t === S.myTeam ? 'ally' : 'enemy', colour = t => t === S.myTeam ? '#174DFF' : '#fa0C00', pxKm = m2px(1000), W = cv.width, H = cv.height;
   const on = (t, kind) => unitOn(who(t), kind), seen = (x, y, m) => x > -m && y > -m && x < W + m && y < H + m;
   // what the game lists right now
-  const live = game.objs.filter(o => Number.isFinite(o.x) && Number.isFinite(o.y)).map(o => ({ ...gameXZ(o.x, o.y), kind: gameKind(o), who: isEnemy(o) ? 'enemy' : 'ally', building: isBuilding(o) }));
+  const live = game.objs.filter(o => hasPos(o)).map(o => ({ ...gameXZ(o.x, o.y), kind: gameKind(o), who: isEnemy(o) ? 'enemy' : 'ally', building: isBuilding(o) }));
   for (const q of lostShips()) live.push({ x: q.x, z: q.z, kind: 'ship', who: 'enemy' });          // its route is enough here too
   const houses = live.filter(l => l.building);
   const listed = (x, z, t, kind, m) => live.some(l => l.kind === kind && l.who === who(t) && Math.hypot(l.x - x, l.z - z) < m);
@@ -1041,8 +1422,7 @@ function drawPlanned(d) {
   ctx.save(); ctx.lineJoin = 'round'; ctx.globalAlpha = faint;
   if (lv.off) for (const [t, x0, z0, x1, z1] of planned.A || []) {         // airfields: during a match the game lists them itself
     if (!on(t, 'airfield')) continue;
-    const p = w2s(x0, z0), q = w2s(x1, z1); runway(p[0], p[1], q[0], q[1], colour(t), d);
-    if (t !== S.myTeam) spot((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (x0 + x1) / 2, (z0 + z1) / 2, 'Airfield', Math.max(12, Math.hypot(p[0] - q[0], p[1] - q[1]) / 2 / d));
+    strip(x0, z0, x1, z1, colour(t), d, t !== S.myTeam);
   }
   if (S.all.ship) for (const [t, names, q] of planned.S) {
     const name = names[M.eras.indexOf(S.era)]; if (!name || !on(t, 'ship')) continue;
@@ -1087,6 +1467,10 @@ function runway(x0, y0, x1, y1, col, d) {
   if (L > 0 && L < 21 * d) { const k = (21 * d / L - 1) / 2, a = (x1 - x0) * k, b = (y1 - y0) * k; x0 -= a; y0 -= b; x1 += a; y1 += b; }
   for (const [c, w] of [['#000a', 7 + 2.5 * far], [col, 4 + 1.8 * far]]) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.strokeStyle = c; ctx.lineWidth = w * d; ctx.stroke(); }
 }
+function strip(x0, z0, x1, z1, col, d, foe) {   // a runway between two places on the map; an enemy one can be clicked
+  const p = w2s(x0, z0), q = w2s(x1, z1); runway(...p, ...q, col, d);
+  if (foe) spot((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (x0 + x1) / 2, (z0 + z1) / 2, 'Airfield', Math.max(12, Math.hypot(p[0] - q[0], p[1] - q[1]) / 2 / d));
+}
 function unitSymbol(kind, x, y, icon, dx, dy, col, d) {
   ctx.fillStyle = col; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2 * d;
   if (kind === 'air') { arrow(x, y, (/bomber/i.test(icon) ? 10.5 : 8) * d, dx, dy); ctx.fill(); ctx.stroke(); }
@@ -1094,28 +1478,31 @@ function unitSymbol(kind, x, y, icon, dx, dy, col, d) {
 }
 // The same symbols beside the switches in the panel, drawn by the same code as on the map.
 function drawKeys() {
-  const d = Math.max(1, devicePixelRatio || 1), keep = ctx, W = 22, H = 22;
+  const d = Math.max(1, devicePixelRatio || 1), keep = ctx, W = 22, H = 22, sized = (c, n = 1) => { c.width = Math.round(W * n * d); c.height = Math.round(H * d); c.style.width = W * n + 'px'; c.style.height = H + 'px'; };
   for (const c of document.querySelectorAll('canvas[data-key]')) {
     const [who, kind] = c.dataset.key.split('.'), col = who === 'enemy' ? '#fa0C00' : '#174DFF';
     const icons = kind === 'ground' ? ['Structure', 'Wheeled', 'LightTank', 'MediumTank', 'TankDestroyer'] : [{ ad: 'SPAA', ship: 'Ship' }[kind] || ''];
-    c.width = Math.round(W * icons.length * d); c.height = Math.round(H * d); c.style.width = W * icons.length + 'px'; c.style.height = H + 'px';
+    sized(c, icons.length);
     ctx = c.getContext('2d'); ctx.lineJoin = 'round';
     icons.forEach((icon, i) => {
       const x = (i + 0.5) * W * d, y = H / 2 * d;
-      if (kind === 'airfield') runway(x - 7 * d, y + 4 * d, x + 7 * d, y - 4 * d, col, d);
+      if (kind === 'base') baseMark(x, y, who === 'enemy' ? SIDE_RED : '#4da3ff', d, 0.72);
+      else if (kind === 'spot') { diamond(ctx, x, y, 5 * d); ctx.strokeStyle = who === 'enemy' ? '#ff7a70' : '#7db4ff'; ctx.lineWidth = 1.6 * d; ctx.stroke(); }
+      else if (kind === 'place') { ctx.globalAlpha = 0.45; runway(x - 7 * d, y + 4 * d, x + 7 * d, y - 4 * d, col, d); ctx.globalAlpha = 1; }
+      else if (kind === 'airfield') runway(x - 7 * d, y + 4 * d, x + 7 * d, y - 4 * d, col, d);
       else unitSymbol(kind, x, y, icon, 1, 0, col, d);
     });
   }
   for (const c of document.querySelectorAll('canvas[data-site]')) {
-    c.width = Math.round(W * d); c.height = Math.round(H * d); c.style.width = W + 'px'; c.style.height = H + 'px';
+    sized(c);
     ctx = c.getContext('2d'); if (c.dataset.site === 'aa') mapSymbol('spaa', W / 2 * d, H / 2 * d, SIDE_RED, d); else siteGlyph(c.dataset.site, W / 2 * d, H / 2 * d, 0.82 * d, SIDE_RED);
   }
   ctx = keep;
   for (const c of document.querySelectorAll('canvas[data-zone]')) {          // the Kh-69 options: the stripes and the ring of the map
-    c.width = Math.round(W * d); c.height = Math.round(H * d); c.style.width = W + 'px'; c.style.height = H + 'px';
+    sized(c);
     const x = c.getContext('2d');
     if (c.dataset.zone === 'stripes') { x.beginPath(); x.roundRect(2 * d, 4 * d, 18 * d, 14 * d, 3 * d); x.clip(); x.fillStyle = x.createPattern(stripeTile(Math.round(8 * d)), 'repeat'); x.fillRect(0, 0, c.width, c.height); }
-    else if (c.dataset.zone === 'point') { x.beginPath(); x.moveTo(11 * d, 3 * d); x.lineTo(19 * d, 11 * d); x.lineTo(11 * d, 19 * d); x.lineTo(3 * d, 11 * d); x.closePath(); x.strokeStyle = BEST_COL; x.lineWidth = 2 * d; x.stroke(); x.beginPath(); x.arc(11 * d, 11 * d, 2 * d, 0, 7); x.fillStyle = BEST_COL; x.fill(); }
+    else if (c.dataset.zone === 'point') { diamond(x, 11 * d, 11 * d, 8 * d); x.strokeStyle = BEST_COL; x.lineWidth = 2 * d; x.stroke(); x.beginPath(); x.arc(11 * d, 11 * d, 2 * d, 0, 7); x.fillStyle = BEST_COL; x.fill(); }
     else { x.beginPath(); x.arc(20 * d, 11 * d, 14 * d, Math.PI - 0.7, Math.PI + 0.7); x.strokeStyle = '#ffe14d'; x.lineWidth = 2 * d; x.stroke(); }
   }
 }
@@ -1178,7 +1565,9 @@ function markRear(units) {
     if ((a && same(M.aa[a.q[0]][2])) || (v && same(M.sites[v.q[0]][2]))) u.o.rear = true;
   }
 }
+const SHIP_ICON = /^(missile)?(destroyer|frigate|cruiser|battleship|corvette|carrier)|aircraft.?carrier|cargo|torpedo|submarine|barge/i;
 function tidyObjects(objs) {
+  if (bombing(M.mode)) return objs.map(o => o.type === 'ground_model' && SHIP_ICON.test(o.icon || '') ? { ...o, type: 'ship' } : o);
   noteTurns(objs); const out = sortObjects(objs), ground = out.filter(o => gameKind(o) === 'ground' || gameKind(o) === 'ad').map((o, i) => ({ o, ...gameXZ(o.x, o.y) }));
   const unknown = ground.filter(u => gameKind(u.o) === 'ground' && !NAMED.has(String(u.o.icon || '').toLowerCase()));
   if (unknown.length && M.V[S.era]) nameVague(unknown, ground);
@@ -1188,7 +1577,7 @@ function tidyObjects(objs) {
 function sortObjects(objs) {
   const out = [];
   for (const o of objs) {
-    const strip = o.type === 'airfield' && [o.sx, o.sy, o.ex, o.ey].every(Number.isFinite);
+    const strip = isStrip(o);
     if (strip && realAirfield(o)) { out.push(o); continue; }
     const x = strip ? (o.sx + o.ex) / 2 : o.x, y = strip ? (o.sy + o.ey) / 2 : o.y, kind = strip ? '' : gameKind(o);
     if (!Number.isFinite(x) || !Number.isFinite(y) || !(strip || kind === 'ground' || kind === 'ad')) { out.push(o); continue; }
@@ -1200,9 +1589,16 @@ function sortObjects(objs) {
   return out;
 }
 function realAirfield(o) {
-  if (![o.sx, o.sy, o.ex, o.ey].every(Number.isFinite)) return false;
+  if (!hasEnds(o)) return false;
+  if (M && bombing(M.mode)) return true;
   const p = gameXZ((o.sx + o.ex) / 2, (o.sy + o.ey) / 2);
   return !M || !M.aa || M.aa.some(q => (q[1] === 'af' || q[1] === 'af_main') && Math.hypot(q[3] - p.x, q[4] - p.z) < 3000);
+}
+// Simulator Battles: air defence at one of the fixed places of an airfield belongs to that airfield and its switch, all other counts as ground units.
+const fieldGuns = { of: null, P: [] };
+function guardsField(o) {
+  if (fieldGuns.of !== M) { fieldGuns.of = M; fieldGuns.P = M.airfields.flatMap(t => t.list).flatMap(q => q[3] || []); }
+  if (!hasPos(o)) return false; const g = gameXZ(o.x, o.y); return fieldGuns.P.some(([x, z]) => Math.abs(x - g.x) < 250 && Math.abs(z - g.z) < 250);
 }
 function drawGameObjects(d) {
   ctx.save(); ctx.lineJoin = 'round';
@@ -1210,15 +1606,13 @@ function drawGameObjects(d) {
   if (unitOn('enemy', 'ship')) for (const q of lostShips()) { ctx.globalAlpha = 0.55; const [x, y] = w2s(q.x, q.z); unitSymbol('ship', x, y, q.icon, q.dx, q.dy, '#fa0C00', d); ctx.globalAlpha = 1; }      // out of sight: fainter, where it was last
   for (const o of game.objs) {
     const kind = gameKind(o), col = gameColour(o);
-    if (kind === 'me' || !unitOn(isEnemy(o) ? 'enemy' : 'ally', kind)) continue;
+    if (kind === 'me' || kind === 'spawn' || kind === 'point' || !(kind === 'ad' && S.mode === 'sim' ? guardsField(o) ? simOn(isEnemy(o), 'aa') : unitOn(isEnemy(o) ? 'enemy' : 'ally', 'ground') : unitOn(isEnemy(o) ? 'enemy' : 'ally', kind))) continue;
     if (kind === 'airfield') {
-      if (!realAirfield(o)) continue;
-      const a = gameXZ(o.sx, o.sy), b = gameXZ(o.ex, o.ey), p = w2s(a.x, a.z), q = w2s(b.x, b.z);
-      runway(p[0], p[1], q[0], q[1], col, d);
-      if (isEnemy(o)) spot((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (a.x + b.x) / 2, (a.z + b.z) / 2, 'Airfield', Math.max(12, Math.hypot(p[0] - q[0], p[1] - q[1]) / 2 / d));
+      if (!realAirfield(o) || (bombing(M.mode) && fieldOf(o))) continue;          // Simulator Battles: drawFields() has drawn it
+      const a = gameXZ(o.sx, o.sy), b = gameXZ(o.ex, o.ey); strip(a.x, a.z, b.x, b.z, col, d, isEnemy(o));
       continue;
     }
-    if (!Number.isFinite(o.x) || !Number.isFinite(o.y)) continue;
+    if (!hasPos(o)) continue;
     if (o.rear) continue;                      // drawn with the sites, if those are switched on
     if (o.site !== undefined && M.sites[o.site] && (o.icon !== 'EWR' || siteVisible(M.sites[o.site]))) continue;         // part of a SAM site: only the switches of the sites show it. An EWR stands alone, so it keeps its dish
     const g = gameXZ(o.x, o.y), [x, y] = w2s(g.x, g.z);
@@ -1259,6 +1653,7 @@ const airWarm = h => stdAir(h)[0] * (1 / air.k - 1);                            
 // path: filled with [seconds, metres towards the target, metres to the side] on the way.
 // base: height of the ground at the target, in metres above the sea; the flight ends there.
 const NAV = 4;
+const airAt = (h, V) => { const [T, thick] = stdAir(h); return [0.5 * 1.225 * thick * air.k * V * V, V / Math.sqrt(401.87 * T / air.k)]; };          // dynamic pressure and Mach number in the air measured in this match
 // Checked against the game's own launch simulator, 4 launches each (from 10 and 2 km, 9 to 60 km away, one target 1500 m up): hits within 0.6 s;
 // and against real flights: four timed GBU-39 drops within 5 s, GBU-39 and GBU-53 in flight within 100 to 400 m.
 // Mass, size, wing (w), lift limits, dive angle and omega are from the weapon files. Fitted to the simulator: k and ind (drag of the body and of the lift), WAVE,
@@ -1274,7 +1669,7 @@ function glideFly(b, h, v, vy, goal = 0, off = 0, path = null, base = 0) {
     if (goal > 0 && left < 60 && up < 60) break;
     if (path && t >= path.length) path.push([t, x, y]);
     if (path && dive && !path.dive) path.dive = t;
-    const [T, thick] = stdAir(h), Q = 0.5 * 1.225 * thick * air.k * V * V, M = V / Math.sqrt(401.87 * T / air.k), lift = Q * b.d * b.l * b.w * 0.3 * GLIDE_CYK / b.m;
+    const [Q, M] = airAt(h, V), lift = Q * b.d * b.l * b.w * 0.3 * GLIDE_CYK / b.m;
     const lim = Math.min(b.aoa, b.load * G0 / Math.max(lift, 1e-6)); let al = 0, side = 0;
     if (t >= 2.5) {                            // the wings start working after 2.5 s
       if (nose === null) nose = gm;
@@ -1296,9 +1691,9 @@ function glideFly(b, h, v, vy, goal = 0, off = 0, path = null, base = 0) {
 const HILL_STEP = { archipelago: 20, kamchatka: 20, city: 5 }, HILLS = 1024, hills = { map: '', a: null, half: 1, step: 0 };
 async function loadHills() {
   const map = M && M.map; if (!map || hills.map === map) return;
-  Object.assign(hills, { map, a: null, half: M.half || INDEX.find(q => q.id === map).half, step: HILL_STEP[map] || 0 });
+  Object.assign(hills, { map, a: null, half: M.half || INDEX.find(q => q.id === map).half, step: M.hill || HILL_STEP[map] || 0 });
   if (!hills.step) return;
-  try { const r = await fetch(`data/${map}_heights.bin`), a = r.ok ? new Uint8Array(await r.arrayBuffer()) : null; if (hills.map === map && a && a.length === HILLS * HILLS) hills.a = a; } catch { /* flat, then */ }
+  try { const r = await fetch(`data/${M.heights || map}_heights.bin`), a = r.ok ? new Uint8Array(await r.arrayBuffer()) : null; if (hills.map === map && a && a.length === HILLS * HILLS) hills.a = a; } catch { /* flat, then */ }
 }
 function ground(x, z) {                        // metres above the sea, between the four nearest points
   if (!hills.a || !M || hills.map !== M.map) return 0;
@@ -1314,7 +1709,7 @@ function aimAt(x, z) {                         // a place, with its distance and
 }
 function interest() {                          // the point of interest the game lists, with its distance and how far it is off the nose
   if (!S.show.poi || !player || !game.ok) return null;
-  const o = game.objs.find(q => gameKind(q) === 'poi' && Number.isFinite(q.x) && Number.isFinite(q.y)); if (!o) return null;
+  const o = game.objs.find(q => gameKind(q) === 'poi' && hasPos(q)); if (!o) return null;
   const g = gameXZ(o.x, o.y); return aimAt(g.x, g.z);
 }
 const REACH_MAX = 90000;                       // the live reach arcs never go further out than this
@@ -1329,7 +1724,7 @@ const HOLD = 600, HOLD_GAIN = 0.4491, UP_MAX = Math.sin(15 * Math.PI / 180), DOW
 const PEAK_MAPS = ['kamchatka'], PEAK_DEPTH = 200;     // where flights through a summit are pointed out. Only a flight this deep (metres) into the mountain counts: in the game the missiles get over the slopes
 const KH69_NEAR = 2000;                        // closest target it can take, from the same file
 const KH69_REACH = 290000;                     // from the same file: further than any target on these maps. The 90 km ring is about staying unnoticed, not about reach
-const bombOn = b => S.sb[SUB_OF[b.key]] && S.sb[b.key], reachOn = () => GLIDE.some(bombOn), timesOn = () => RINGS.some(r => S.sb[r[0]]);
+const bombOn = b => (sim() || S.sb[SUB_OF[b.key]]) && S.sb[b.key], reachOn = () => GLIDE.some(bombOn), timesOn = () => sim() ? reachOn() : RINGS.some(r => S.sb[r[0]]);          // Simulator Battles have no SAM sites and no rings: there the reach stands alone
 const kh69Time = (m, v, h, w) => kh69Fly(m, v, 0, null, { h, w }).s;
 const turnTo = a => Math.atan2(Math.sin(a), Math.cos(a));                         // an angle between half a turn left and half a turn right
 // The Kh-69 with a target off the nose (off in radians, + right): steering starts after 2 s and is never more than 5 g (its file). It turns hard at once and then flies straight at the target (measured in the game).
@@ -1346,7 +1741,7 @@ function kh69Fly(m, v, off, path = null, { h = HOLD, land = () => 0, w = KH69 } 
     if (over > 300) high = true;
     if (!dive && t > 3) { if (over < -PEAK_DEPTH && !hit) hit = [t, x, y]; if (high && over < low) low = over; }
     hilly += (Math.min(1, Math.abs(under - last) / (V * dt)) - hilly) * dt / 5; last = under;
-    const [T, thick] = stdAir(Math.max(0, h)), Q = 0.5 * 1.225 * thick * air.k * V * V, M = V / Math.sqrt(401.87 * T / air.k), mass = w.m - w.burn * t, lift = Q * w.d * w.l * w.w * 0.3 * GLIDE_CYK / mass, most = Math.min(5, FLY.fins * lift / G0);      // most: g it can pull, never more than 5
+    const [Q, M] = airAt(Math.max(0, h), V), mass = w.m - w.burn * t, lift = Q * w.d * w.l * w.w * 0.3 * GLIDE_CYK / mass, most = Math.min(5, FLY.fins * lift / G0);      // most: g it can pull, never more than 5
     let nz = 0, ny = 0;
     if (t >= 2) {                              // steering starts after 2 s; it turns towards the target at once and then flies straight at it
       const want = dive ? -Math.atan2(h - end, R) : Math.asin(Math.max(-DOWN_MAX, Math.min(UP_MAX, HOLD_GAIN * (HOLD - over) / V)));
@@ -1375,7 +1770,7 @@ function launchCue(old, key, p, reach, hit, v) {
 const SAY_TIMES = 3, SAY_EVERY = 3500, SAY_LEFT = 1.7;      // the voice: at most so often per target, ms from one start to the next, seconds that must be left for a repeat
 const CUE_LEAD = 4000, cueZone = new Map();       // "target|ring" -> { x, z, in, left, ok, since, rung }
 let audio = null;
-const voices = {};                             // sounds/launch-f.wav and launch-k.wav: two beeps and a computer voice that says "Launch, launch"
+const voices = {};                             // sounds/launch-f.wav and launch-k.wav: two beeps and a computer voice that says "Launch, launch"; cycle-minute and cycle-end: the same beeps and voices for the reward cycle
 const beepWave = rate => {                     // in case a voice file is missing: two short beeps, the second one higher
   const w = new Float32Array(Math.ceil(0.36 * rate));
   for (const [t0, len, hz] of [[0, 0.09, 880], [0.15, 0.16, 1175]]) for (let i = 0, n = Math.round(len * rate), at = Math.round(t0 * rate); i < n; i++) {
@@ -1383,25 +1778,25 @@ const beepWave = rate => {                     // in case a voice file is missin
   }
   return w;
 };
-async function soundData(kind) {
-  if (kind !== 'beep') try { return await (voices[kind] ||= fetch(`sounds/launch-${kind.slice(-1)}.wav`).then(q => q.ok ? q.arrayBuffer() : Promise.reject()).then(q => audio.decodeAudioData(q))); } catch { delete voices[kind]; }       // no file: beep instead
+async function soundData(kind, what) {
+  if (kind !== 'beep') try { return await (voices[what + kind] ||= fetch(`sounds/${what}-${kind.slice(-1)}.wav`).then(q => q.ok ? q.arrayBuffer() : Promise.reject()).then(q => audio.decodeAudioData(q))); } catch { delete voices[what + kind]; }       // no file: beep instead
   const w = beepWave(audio.sampleRate), b = audio.createBuffer(1, w.length, audio.sampleRate); b.copyToChannel(w, 0); return b;
 }
 const loudness = () => (S.loud / 100) ** 2;     // squared, so that the slider feels even to the ear
-async function beep() {
+async function beep(what = 'launch', voice = S.beep) {
   try {
     audio ||= new AudioContext(); const want = performance.now();
     if (audio.state !== 'running') await Promise.race([audio.resume(), new Promise(q => setTimeout(q, 400))]);
     if (audio.state === 'running') {
-      const data = await soundData(S.beep);
-      if (performance.now() - want < 2000) { try { beep.now?.stop(); } catch { } const s = beep.now = audio.createBufferSource(); s.buffer = data; const vol = beep.gain = audio.createGain(); vol.gain.value = loudness(); s.connect(vol); vol.connect(audio.destination); s.start(); beep.count = (beep.count || 0) + 1; beep.last = [S.beep, +data.duration.toFixed(2)]; }       // too late is worse than silent
+      const data = await soundData(voice, what);
+      if (performance.now() - want < 2000) { try { beep.now?.stop(); } catch { } const s = beep.now = audio.createBufferSource(); s.buffer = data; const vol = beep.gain = audio.createGain(); vol.gain.value = loudness(); s.connect(vol); vol.connect(audio.destination); s.start(); beep.count = (beep.count || 0) + 1; beep.last = [voice, what, +data.duration.toFixed(2)]; }       // too late is worse than silent
     }
   } catch { /* no sound on this computer */ }
   soundNote();
 }
 function soundNote() {                         // browsers keep a page silent until you clicked on it once
-  const quiet = S.sb.cue && S.sb.cueSnd && !(navigator.userActivation ? navigator.userActivation.hasBeenActive : true);
-  $('sndNote').hidden = !quiet;
+  const quiet = !(navigator.userActivation ? navigator.userActivation.hasBeenActive : true);
+  $('sndNote').hidden = !(quiet && S.sb.cue && S.sb.cueSnd); $('sndNote2').hidden = !(quiet && cycleTalks());
 }
 // The rings the cue works for: the ones that are switched on, and the one of the munition chosen in the tracker while that is on.
 const trackRing = () => S.show.track ? (CRUISE[S.mun] ? 'r90' : SUB_OF[S.mun]) : '';
@@ -1427,10 +1822,12 @@ launchZones.last = -1e9;
 const NO_REACH = '#ff4d42', tooShort = z => !!z && z.short && performance.now() - flight.at < 3000;
 const zoneRows = id => performance.now() - flight.at > 3000 ? [] : RINGS.map(r => [r, cueZone.get(id + '|' + r[0])]).filter(q => q[1] && q[1].in)
   .map(([[, km, name, col], z]) => z.ok ? [tr('LAUNCH TILL {0}', timeText(z.left)), '#5dff6e'] : [tr('{0}: {1} in {2} · out of reach from here', nm(name), tr('{0} km', km), timeText(z.left)), NO_REACH]);
+function pulse(age, x, y, d) {                  // green rings run outwards for 5 seconds
+  if (age >= 5) return; const f = age % 1; ctx.beginPath(); ctx.arc(x, y, (14 + 30 * f) * d, 0, 7); ctx.strokeStyle = `rgba(80,255,130,${1 - f})`; ctx.lineWidth = 4 * d; ctx.stroke(); lv.dirty = true;
+}
 function zonePulse(id, x, y, d) {              // green rings run outwards for a few seconds when the cue starts
   for (const [key] of RINGS) {
-    const z = cueZone.get(id + '|' + key), age = z && z.in && z.ok ? (performance.now() - z.since) / 1000 : 9; if (age >= 5) continue;
-    const f = age % 1; ctx.beginPath(); ctx.arc(x, y, (14 + 30 * f) * d, 0, 7); ctx.strokeStyle = `rgba(80,255,130,${1 - f})`; ctx.lineWidth = 4 * d; ctx.stroke(); lv.dirty = true;
+    const z = cueZone.get(id + '|' + key), age = z && z.in && z.ok ? (performance.now() - z.since) / 1000 : 9; pulse(age, x, y, d);
   }
 }
 const cruisePick = () => S.show.track ? ['r90', 'gb6a'].indexOf(S.mun) : -1;       // the missile chosen in the munition tracker: only its name and time are shown then; -1: both
@@ -1439,7 +1836,7 @@ const cueText = q => q.far ? (q.hit === null || cueHits(q).every(t => t === null
 const cruiseOn = () => S.sb.r90 || (S.show.track && !!CRUISE[S.mun]), peakRow = cue => cruiseOn() && cue.r90 && cue.r90.peak ? [[tr('Cruise missile: mountain in the way'), NO_REACH]] : [];
 const cueRows = (cue = flight.cue) => [...GLIDE.filter(bombOn).map(b => [b.key, b.name, b.col]), ...(cruiseOn() ? [['r90', ['Kh-69', 'GB6A'][cruisePick()] || 'Kh-69/GB6A', '#ffb35c']] : [])].filter(q => cue[q[0]] && !cue[q[0]].turn);       // a bomb needs you to point at the target first
 // ---- new versions: only a notice, with a link to the release page. The link is made here, nothing but the number comes from GitHub
-const VERSION = '?v=1.03'.slice(3), RELEASE_PAGE = 'https://github.com/MykaVonK/Norm-Map/releases';
+const VERSION = '?v=2.0'.slice(3), RELEASE_PAGE = 'https://github.com/MykaVonK/Norm-Map/releases';
 const isTag = t => /^v?\d{1,4}(\.\d{1,4}){1,3}$/.test(t);
 function newer(tag, own = VERSION) {           // "v0.27" against "0.26" or "0.26-dev"; the finished 0.26 is newer than 0.26-dev
   if (!isTag(tag)) return false;
@@ -1495,7 +1892,7 @@ function fireShot(ago) {                       // ago: seconds since the key wen
   if (!all.length) { say('Key pressed, but no target is chosen.'); return; }
   const cone = CRUISE[S.mun] ? 180 : CONE;
   all.sort((a, b) => a.deg <= cone && b.deg <= cone ? a.m - b.m : a.deg - b.deg);
-  for (let i = shots.length - 1; i >= 0; i--) if (shots[i].wait) shots.splice(i, 1);           // pressed again before turning away
+  dropGhosts();           // pressed again before turning away
   // a target counts as served only by a munition launched since you chose it, and not long ago: one still on its way from an earlier run does not stop a new launch
   const since = id => (typeof id === 'string' ? marks.find(e => e.id === id) : typeof id === 'number' ? lv.sites.find(e => e.map === M.map && e.variant === M.variant && e.name === M.sites[id][0]) : null)?.t || 0;
   const served = (e, g) => !e.done && sameSpot(e, g) && e.at >= since(g.id) && at - e.at < SAME_RUN;
@@ -1523,9 +1920,10 @@ function makeShot(g, me, at) {                 // the whole flight, worked out f
   const pk = CRUISE[S.mun] && peakOf(e);
   return { peak: pk ? { t: pk[0], x: me.x + ux * pk[1] + uz * pk[2], z: me.z + uz * pk[1] - ux * pk[2] } : null, no: ++track.no, mun: S.mun, at, end: e.s, dive: path.dive || 0, path: path.map(([t, a, b]) => [t, me.x + ux * a + uz * b, me.z + uz * a - ux * b]), x: g.x, z: g.z, m: g.m, name: g.name, off: g.off * 180 / Math.PI, short, late: short && ((e.x ?? e.m) > g.m || g.m < 2 * (h - base)), reach: g.m - e.miss, done: 0 };
 }
+function dropGhosts() { for (let i = shots.length - 1; i >= 0; i--) if (shots[i].wait) shots.splice(i, 1); }
 function turnedAway() {                        // with every new position: do the ghosts become solid?
   const now = performance.now(), shown = [];
-  if (!player) { if (!shotLog.length || now - shotLog[shotLog.length - 1].t > 3000) for (let i = shots.length - 1; i >= 0; i--) if (shots[i].wait) shots.splice(i, 1); return; }      // shot down: what you do after the respawn says nothing
+  if (!player) { if (!shotLog.length || now - shotLog[shotLog.length - 1].t > 3000) dropGhosts(); return; }      // shot down: what you do after the respawn says nothing
   const fresh = now - flight.at < 1500, climb = climbNow();
   if (fresh && flight.at !== heights.at) { heights.at = flight.at; heights.push({ t: flight.at, h: flight.h }); while (heights.length > 40 || now - heights[0].t > 8000) heights.shift(); }
   for (const q of shots) {
@@ -1796,7 +2194,7 @@ function heatReset() { Object.assign(heat, { last: 0, tracks: [], gone: [], kill
 function heatTracks() {                        // called with every new list of map objects: follow the friendly aircraft, note where one vanishes
   const now = performance.now() / 1000;
   if (!S.sb.heat || !game.ok || !game.objs.length) { heat.tracks = []; return; }
-  const seen = game.objs.filter(o => { const k = gameKind(o); return (k === 'me' || (k === 'air' && !isEnemy(o))) && Number.isFinite(o.x) && Number.isFinite(o.y); }).map(o => gameXZ(o.x, o.y));
+  const seen = game.objs.filter(o => { const k = gameKind(o); return (k === 'me' || (k === 'air' && !isEnemy(o))) && hasPos(o); }).map(o => gameXZ(o.x, o.y));
   const pairs = [];
   heat.tracks.forEach((t, i) => seen.forEach((p, j) => { const dt = now - t.t, m = Math.hypot(t.x + t.vx * dt - p.x, t.z + t.vz * dt - p.z); if (m < 400 + 500 * dt) pairs.push([m, i, j]); }));
   const ti = new Set(), pj = new Set();
@@ -1926,8 +2324,12 @@ function heatSpots() {                         // deaths close to each other for
   return out;
 }
 let heatNow = [];
+function fillTiles(x, tile, P, x0, y0, W, H) {  // stripes of width P over what is drawn already. They start at the corner x0, y0 of the map, so they stick to the ground while you pan
+  const ox = ((x0 % P) + P) % P, oy = ((y0 % P) + P) % P;
+  x.globalCompositeOperation = 'source-in'; x.translate(ox, oy); x.fillStyle = x.createPattern(tile, 'repeat'); x.fillRect(-ox, -oy, W, H);
+}
 function drawHeat(W, H, d) {                   // red stripes, leaning the other way than the green ones of the safe zone
-  heatNow = S.sb.heat && heat.deaths.length ? heatSpots() : []; if (!heatNow.length) return;
+  heatNow = S.sb.heat && !sim() && heat.deaths.length ? heatSpots() : []; if (!heatNow.length) return;
   const c = heat.cv; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
   const x = c.getContext('2d'), P = Math.round(22 * d); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H);
   for (const s of heatNow) {
@@ -1940,8 +2342,7 @@ function drawHeat(W, H, d) {                   // red stripes, leaning the other
     for (const o of [-P, 0, P]) { y.beginPath(); y.moveTo(o, 0); y.lineTo(o + P, P); y.lineTo(o + P * 1.5, P); y.lineTo(o + P * 0.5, 0); y.closePath(); y.fill(); }
     heat.tile = t; heat.tileP = P;
   }
-  const [x0, y0] = w2s(REF.minX, REF.maxZ), ox = ((x0 % P) + P) % P, oy = ((y0 % P) + P) % P;
-  x.globalCompositeOperation = 'source-in'; x.translate(ox, oy); x.fillStyle = x.createPattern(heat.tile, 'repeat'); x.fillRect(-ox, -oy, W, H);
+  fillTiles(x, heat.tile, P, ...w2s(REF.minX, REF.maxZ), W, H);
   ctx.save(); ctx.globalAlpha = 0.7; ctx.drawImage(c, 0, 0); ctx.restore();
 }
 let boxes = [];
@@ -1994,7 +2395,7 @@ async function pollFlight() {                  // height and speed from the game
       const goals = [...(p ? [{ p, old: flight.cue, cue: {} }] : []), ...targets().map(i => ({ i, p: aimAt(...siteAt(i)), old: flight.sites.get(i), cue: {} }))]; flight.ring = {};
       for (const g of goals) { g.base = ground(g.p.x, g.p.z); g.far = {}; }
       for (const b of GLIDE) {
-        const key = SUB_OF[b.key]; flight.reach[b.key] = null; if (!S.sb[key] && !cueOn(key)) continue;
+        const key = SUB_OF[b.key]; flight.reach[b.key] = null; if (!S.sb[key] && !cueOn(key) && !bombOn(b)) continue;
         const far = glideFly(b, H, v, flight.vy);
         for (const g of goals) g.far[b.key] = g.base > 20 ? glideFly(b, H, v, flight.vy, 0, 0, null, g.base).m : far.m;         // a target on a hill is reached from less far away
         if (key !== 'r65' || S.sb[b.key]) (flight.ring[key] ||= []).push([b.name, upTo(b, far, RINGS.find(r => r[0] === key)[1] * 1000)]);          // the SDB ring stands for two bombs: only the ones you ticked
@@ -2045,9 +2446,7 @@ function drawInterest(d) {                     // your point of interest: the co
   if (performance.now() - flight.at < 3000) {
     for (const [key, name, col] of cueRows()) {
       const q = flight.cue[key], age = (performance.now() - q.since) / 1000; rows.push([`${nm(name)} ${cueText(q)}`, col]);
-      if (q.ok && age < 5) {                    // just came into range: green rings run outwards for a few seconds
-        const f = age % 1; ctx.beginPath(); ctx.arc(x, y, (14 + 30 * f) * d, 0, 7); ctx.strokeStyle = `rgba(80,255,130,${1 - f})`; ctx.lineWidth = 4 * d; ctx.stroke(); lv.dirty = true;
-      }
+      if (q.ok) pulse(age, x, y, d);           // just came into range
     }
     rows.push(...peakRow(flight.cue)); if (peakRow(flight.cue).length) peakMark(ctx, ...w2s(flight.cue.r90.peak.x, flight.cue.r90.peak.z), d);
   }
@@ -2207,7 +2606,7 @@ function drawBest(W, H, d) {
     const [x, y] = w2s(p.x, p.z), m = Math.hypot(p.x - me.x, p.z - me.z), a = Math.atan2(y - v, x - u), gap = 15 * d, time = !lv.off && performance.now() - flight.at < 3000 && flight.v > 30 ? ' · ' + timeText(m / flight.v) : '';
     if (Math.hypot(x - u, y - v) > 3 * gap) for (const [c, w] of [['#000a', 5], [BEST_COL, 2.5]]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(u + gap * Math.cos(a), v + gap * Math.sin(a)); ctx.setLineDash([4 * d, 7 * d]); ctx.strokeStyle = c; ctx.lineWidth = w * d; ctx.stroke(); ctx.setLineDash([]); }
     for (const [c, w] of [['#000c', 5.5], [BEST_COL, 2.5]]) {                       // a diamond with a dot, filled, so that the lines end at its edge
-      ctx.beginPath(); ctx.moveTo(x, y - 11 * d); ctx.lineTo(x + 11 * d, y); ctx.lineTo(x, y + 11 * d); ctx.lineTo(x - 11 * d, y); ctx.closePath(); ctx.lineJoin = 'round'; if (c !== BEST_COL) { ctx.fillStyle = '#10241a'; ctx.fill(); } ctx.strokeStyle = c; ctx.lineWidth = w * d; ctx.stroke();
+      diamond(ctx, x, y, 11 * d); ctx.lineJoin = 'round'; if (c !== BEST_COL) { ctx.fillStyle = '#10241a'; ctx.fill(); } ctx.strokeStyle = c; ctx.lineWidth = w * d; ctx.stroke();
     }
     ctx.beginPath(); ctx.arc(x, y, 3 * d, 0, 7); ctx.fillStyle = BEST_COL; ctx.fill();
     const rows = [tr('Launch point') + title(ids), `${kmText(m)} · ${Math.round(bearing(me.x, me.z, p.x, p.z)) % 360}°${time}`]; ctx.font = `700 ${13 * d}px Segoe UI, sans-serif`;
@@ -2215,6 +2614,33 @@ function drawBest(W, H, d) {
     const places = [[x, y + 27 * d], [x, y - 34 * d], [x + w / 2 + 17 * d, y - 3 * d], [x - w / 2 - 17 * d, y - 3 * d]], [X, Y] = places.find(q => clear(...q)) || [Math.max(w / 2 + 4 * d, Math.min(W - w / 2 - 4 * d, x)), y > H - 60 * d ? y - 34 * d : y + 27 * d];          // below, above, right or left of it: where nothing else of this kind is
     taken.push([X - w / 2, Y - 14 * d, X + w / 2, Y + 20 * d]); rows.forEach((t, i) => label(t, X, Y + 16 * i * d, 13 * d, BEST_COL, 700, 'center'));
   }
+}
+// ---------- distance measurement ----------
+// The tool behind the button at the bottom left: a click sets a point, a click on a point removes it, dragging a point moves it. The line stays when the tool is switched off.
+const ruler = { on: false, map: '', P: [], at: null };                     // P: [x, z] in metres; at: the pointer, in canvas pixels
+const rulerPoint = (px, py) => [lv.vx + (px - cv.width / 2) * lv.mpp, lv.vz - (py - cv.height / 2) * lv.mpp];
+function rulerAt(px, py) {                     // the number of the point under the pointer, or -1
+  let best = -1, bd = 13 * (devicePixelRatio || 1);
+  if (M && ruler.map === M.map) ruler.P.forEach(([x, z], i) => { const m = Math.hypot(px - cv.width / 2 - (x - lv.vx) / lv.mpp, py - cv.height / 2 + (z - lv.vz) / lv.mpp); if (m <= bd) { bd = m; best = i; } });
+  return best;
+}
+function rulerShow() { $('bRuler').setAttribute('aria-pressed', ruler.on); $('bRulerX').hidden = !ruler.P.length || !M || ruler.map !== M.map; lv.dirty = true; }
+function rulerClick(px, py) {
+  if (ruler.map !== M.map) { ruler.P = []; ruler.map = M.map; }
+  const i = rulerAt(px, py); if (i >= 0) ruler.P.splice(i, 1); else ruler.P.push(rulerPoint(px, py)); rulerShow();
+}
+const rulerText = m => tr('{0} km', (m / 1000).toLocaleString(LANGS[S.lang][1], m < 995 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+function drawRuler(W, H, d) {
+  const P = ruler.map === M.map ? ruler.P : []; if (!P.length) { if (!$('bRulerX').hidden) rulerShow(); return; }
+  const long = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), next = ruler.on && ruler.at && !lv.drag && rulerAt(...ruler.at) < 0 ? rulerPoint(...ruler.at) : null, Q = P.map(q => w2s(...q)), all = P.slice(1).reduce((t, q, i) => t + long(P[i], q), 0);
+  ctx.save(); ctx.lineCap = ctx.lineJoin = 'round';
+  const line = (L, dash) => { for (const [col, w] of [['#000c', 5.5], ['#ffffff', 2.4]]) { ctx.beginPath(); L.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.setLineDash(dash.map(v => v * d)); ctx.strokeStyle = col; ctx.lineWidth = w * d; ctx.stroke(); } ctx.setLineDash([]); };
+  if (Q.length > 1) line(Q, []); if (next) line([Q[Q.length - 1], w2s(...next)], [7, 8]);
+  const leg = (a, b) => { const A = w2s(...a), B = w2s(...b), steep = Math.abs(B[1] - A[1]) > 0.3 * Math.abs(B[0] - A[0]), up = (B[1] - A[1]) * (B[0] - A[0]) < 0; if (Math.hypot(B[0] - A[0], B[1] - A[1]) > 70 * d) label(`${rulerText(long(a, b))} · ${String(Math.round(bearing(...a, ...b)) % 360).padStart(3, '0')}°`, (A[0] + B[0]) / 2 + (steep ? 9 * d : 0), (A[1] + B[1]) / 2 + (steep ? up ? 16 * d : -5 * d : -9 * d), 13 * d, '#ffffff', 700, steep ? 'left' : 'center'); };
+  P.forEach((q, i) => { if (i) leg(P[i - 1], q); }); if (next) leg(P[P.length - 1], next);
+  for (const [x, y] of Q) { ctx.beginPath(); ctx.arc(x, y, 5 * d, 0, 7); ctx.fillStyle = '#e8c547'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2 * d; ctx.stroke(); }
+  if (P.length + (next ? 1 : 0) > 2) { const [x, y] = next ? w2s(...next) : Q[Q.length - 1]; label(tr('Total: {0}', rulerText(all + (next ? long(P[P.length - 1], next) : 0))), x, y + 24 * d, 14 * d, '#ffe08a', 700, 'center'); }
+  ctx.restore();
 }
 function drawMeasures(W, H, d) {
   const near = S.sb.near && player ? nearestAir(S.nearN) : [], chosen = targets();
@@ -2243,7 +2669,7 @@ const NEAR_DASH = [[], [14, 6], [10, 13], [6, 20]];                          // 
 function nearestAir(count) {                   // the closest enemy aircraft the game currently shows, nearest first
   const out = [];
   for (const o of game.objs) {
-    if (gameKind(o) !== 'air' || !isEnemy(o) || !Number.isFinite(o.x) || !Number.isFinite(o.y)) continue;
+    if (gameKind(o) !== 'air' || !isEnemy(o) || !hasPos(o)) continue;
     const g = gameXZ(o.x, o.y), ex = g.x - player.x, ez = g.z - player.z, m = Math.hypot(ex, ez);
     // flying away: its nose points away from you (the game's dy runs down the map); side-on does not count
     const n = Math.hypot(o.dx, o.dy) * m, away = n > 0 && (ex * o.dx - ez * o.dy) / n > 0.1;
@@ -2313,6 +2739,7 @@ function chooseSite(i) {                       // click sites to measure to them
   lv.sites = lv.sites.some(same) ? lv.sites.filter(q => !same(q)) : [...lv.sites, { name, map: M.map, variant: M.variant, t: performance.now() }]; siteNote(); lv.dirty = true;
 }
 function siteNote() {
+  if (sim()) loadShow();
   const c = M ? targets() : [];
   $('siteNote').textContent = !c.length ? tr('Click a SAM site or another standing enemy target on the map to choose it, as many as you like.') : tr('Chosen: {0}. Click a target again to clear it.', c.map(siteName).join(', ')); $('bSites').hidden = c.length < 2;
   const n = offList().length;
@@ -2323,13 +2750,18 @@ cv.addEventListener('wheel', e => { if (!lv.shown) return; e.preventDefault(); l
 cv.addEventListener('contextmenu', e => {        // right click: disable a site, bring it or another grey target back, or remove a ship that is out of sight
   if (!lv.shown) return;
   e.preventDefault(); const at = cvPos(e), i = pickSite(...at);
-  let w = -1; liveView(() => { w = hunt.wrecks.findIndex(q => { const [x, y] = w2s(q.x, q.z); return q.map === M.map && Math.hypot(at[0] - x, at[1] - y) < 13 * (devicePixelRatio || 1); }); });
+  if (ruler.on) { if (rulerAt(...at) >= 0) rulerClick(...at); return; }
+  const hit = q => { const [x, y] = w2s(q.x, q.z); return Math.hypot(at[0] - x, at[1] - y) < 13 * (devicePixelRatio || 1); };
+  let w = -1; liveView(() => { w = hunt.wrecks.findIndex(q => { return q.map === M.map && hit(q); }); });
   if (w >= 0) { hunt.wrecks.splice(w, 1); lv.dirty = true; return; }
-  let ship = null; if (unitOn('enemy', 'ship')) liveView(() => { ship = lostShips().find(q => { const [x, y] = w2s(q.x, q.z); return Math.hypot(at[0] - x, at[1] - y) < 13 * (devicePixelRatio || 1); }); });
+  let ship = null; if (unitOn('enemy', 'ship')) liveView(() => { ship = lostShips().find(hit); });
   if (ship) { seenShips.list.splice(seenShips.list.indexOf(ship), 1); lv.dirty = true; return; }
   if (i < 0) return;
   const k = offId(i); if (!off.set.delete(k)) off.set.add(k); offChanged();
 });
+$('cGrid').oninput = e => { S.gridCol = e.target.value; save(); lv.dirty = true; };
+$('rGridA').oninput = e => { S.gridA = +e.target.value; $('vGridA').textContent = S.gridA + '%'; save(); lv.dirty = true; };
+$('rGrid').oninput = e => { S.gridW = +e.target.value; $('vGrid').textContent = S.gridW + ' px'; save(); lv.dirty = true; };
 $('rHeat').oninput = e => { S.heatMin = +e.target.value; $('vHeat').textContent = tr('{0} min', S.heatMin); save(); lv.dirty = true; };
 $('rFocus').oninput = e => { S.focusSec = +e.target.value; $('vFocus').textContent = tr('{0} s', S.focusSec); save(); };
 function foldSide() { document.body.classList.toggle('wide', S.wide); const t = tr(S.wide ? 'Show the side panel' : 'Hide the side panel'); $('bSide').textContent = S.wide ? '‹' : '›'; $('bSide').title = t; $('bSide').setAttribute('aria-label', t); $('bSide').setAttribute('aria-expanded', !S.wide); lv.dirty = true; }
@@ -2347,29 +2779,38 @@ $('bKey').onclick = () => { if (performance.now() - (track.eat || -1e9) < 400) r
 $('bShots').onclick = () => { for (const q of shots) q.gone = true; shots.length = 0; track.note = ''; trackNote(); };
 addEventListener('keydown', keyDown, true); addEventListener('mousedown', mouseDown, true);
 for (const t of ['mouseup', 'auxclick', 'contextmenu']) addEventListener(t, e => { if (performance.now() - (track.eat || -1e9) < 600 && e.button !== 0) { e.preventDefault(); e.stopPropagation(); } }, true);
-$('bBeep').onclick = beep; $('rLoud').onchange = beep;       // hear it when you let go
-$('rLoud').oninput = e => { S.loud = +e.target.value; $('vLoud').textContent = S.loud + '%'; if (beep.gain) beep.gain.gain.value = loudness(); save(); };
- $('selBeep').onchange = e => { S.beep = e.target.value; save(); beep(); }; addEventListener('pointerdown', () => setTimeout(soundNote, 50)); addEventListener('keydown', () => setTimeout(soundNote, 50));
+const tryCycle = k => beep('cycle-' + k, cycleVoice(k));
+for (const e of document.querySelectorAll('[data-try]')) e.onclick = () => tryCycle(e.dataset.try);
+for (const e of document.querySelectorAll('[data-voice]')) e.onchange = () => { S.sim.voice[e.dataset.voice] = e.value; save(); tryCycle(e.dataset.voice); };
+$('bBeep').onclick = $('rLoud').onchange = () => beep(); $('rLoud2').onchange = () => tryCycle(S.sim.sayEnd ? 'end' : 'minute');       // hear it when you let go
+$('rLoud').oninput = $('rLoud2').oninput = e => { S.loud = +e.target.value; $('vLoud').textContent = $('vLoud2').textContent = S.loud + '%'; if (beep.gain) beep.gain.gain.value = loudness(); save(); };
+ $('selBeep').onchange = e => { S.beep = e.target.value; save(); syncButtons(); beep(); }; addEventListener('pointerdown', () => setTimeout(soundNote, 50)); addEventListener('keydown', () => setTimeout(soundNote, 50));
 $('bSites').onclick = () => { lv.sites = []; marks.length = 0; siteNote(); lv.dirty = true; };
 $('bOff').onclick = () => { off.set.clear(); offChanged(); };
-cv.addEventListener('pointerdown', e => { if (lv.shown && e.button === 0) { const [x, y] = cvPos(e); lv.drag = { x, y, cx: lv.vx, cz: lv.vz, on: false }; cv.setPointerCapture(e.pointerId); } });
+cv.addEventListener('pointerdown', e => { if (lv.shown && e.button === 0) { const [x, y] = cvPos(e); lv.drag = { x, y, cx: lv.vx, cz: lv.vz, on: false, pt: ruler.on ? rulerAt(x, y) : -1 }; cv.setPointerCapture(e.pointerId); } });
 cv.addEventListener('pointermove', e => {
   if (!lv.shown) return;
+  if (ruler.on) { ruler.at = cvPos(e); lv.dirty = true; if (!lv.drag) { cv.style.cursor = rulerAt(...ruler.at) >= 0 ? 'pointer' : 'crosshair'; return; } }
   if (!lv.drag) { cv.style.cursor = pickTarget(...cvPos(e)) ? 'pointer' : 'grab'; return; }
   const [x, y] = cvPos(e), g = lv.drag;
   if (!g.on && Math.hypot(x - g.x, y - g.y) < 5) return;
+  if (g.pt >= 0) { g.on = true; cv.style.cursor = 'grabbing'; if (ruler.P[g.pt]) ruler.P[g.pt] = rulerPoint(x, y); return; }
   if (!g.on) { g.on = true; zoomGoal = null; focus.glide = null; if (focus.on) { lv.back = S.liveSpan; letGo(); } S.liveSpan = lv.mpp * Math.min(cv.width, cv.height); S.liveFollow = false; cv.style.cursor = 'grabbing'; }
   const m = mapSize() / 2; lv.cx = Math.max(-m, Math.min(m, g.cx - (x - g.x) * lv.mpp)); lv.cz = Math.max(-m, Math.min(m, g.cz + (y - g.y) * lv.mpp)); liveButtons();
 });
-const endDrag = e => { if (lv.drag) { if (lv.drag.on) save(); else if (e.type === 'pointerup' && lv.shown) chooseTarget(pickTarget(lv.drag.x, lv.drag.y)); lv.drag = null; if (lv.shown) cv.style.cursor = 'grab'; } };
+const endDrag = e => { if (lv.drag) { if (lv.drag.on) save(); else if (e.type === 'pointerup' && lv.shown && ruler.on) rulerClick(lv.drag.x, lv.drag.y); else if (e.type === 'pointerup' && lv.shown) chooseTarget(pickTarget(lv.drag.x, lv.drag.y)); lv.drag = null; lv.dirty = true; if (lv.shown) cv.style.cursor = ruler.on ? 'crosshair' : 'grab'; } };
+cv.addEventListener('pointerleave', () => { if (ruler.at) { ruler.at = null; lv.dirty = true; } });
+const rulerOn = on => { ruler.on = on; ruler.at = null; cv.style.cursor = on ? 'crosshair' : 'grab'; rulerShow(); };
+$('bRuler').onclick = () => { rulerOn(!ruler.on); $('bRuler').blur(); }; $('bRulerX').onclick = () => { ruler.P = []; rulerShow(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && ruler.on) rulerOn(false); });
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
 
 async function detectMap() {
   if (!HAS_SERVER) return setNote('Map detection needs the local server (serve.py).');
   try {
-    const best = await identify(await loadImg('/wt/map.img?t=' + Date.now()), await getJSON('/wt/map_info.json'));
-    if (!best) return setNote('The game is not showing one of the four Nuclear Escalation maps right now.');
-    liveMapId = best.id; S.map = best.id; save(); $('selMap').value = S.map; await loadMission(); await loadReference(true);
+    const img = await loadImg('/wt/map.img?t=' + Date.now()), info = await getJSON('/wt/map_info.json'), best = await identify(img, info) || await identifySim(info, img);
+    if (!best) return setNote('The game is not showing a map that Norm Mapa knows right now.');
+    liveBest = liveMapId = best.id; await useMap(best);
     setNote("Detected {0} from the game's map.", best.label);
   } catch (e) { setNote('Could not read the map from the game: is a match running? ({0})', e.message); }
 }
@@ -2391,6 +2832,22 @@ for (const box of document.querySelectorAll('.langs')) {
   };
   addEventListener('pointerdown', e => { if (!list.hidden && !box.contains(e.target)) show(false); });
 }
+$('plane').oninput = () => { $('planeFlag').hidden = true; if (!load.D) loadData().then(() => planeList(true)); planeList(true); };
+$('plane').onfocus = e => { loadData(); e.target.select(); };
+$('plane').onblur = () => { planeList(false); planeShow(); };
+$('plane').onkeydown = e => {
+  const n = load.list.length;
+  if (e.key === 'Escape') planeList(false);
+  else if (e.key === 'Enter' && n) { e.preventDefault(); planePick(load.list[Math.max(0, load.at)]); }
+  else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) {
+    e.preventDefault(); load.at = (load.at + (e.key === 'ArrowDown' ? 1 : load.at < 0 ? 0 : -1) + n) % n;
+    [...$('planeList').children].forEach((li, i) => { li.setAttribute('aria-selected', i === load.at); if (i === load.at) { li.scrollIntoView({ block: 'nearest' }); e.target.setAttribute('aria-activedescendant', li.id); } });
+  }
+};
+$('cycle').onclick = () => { cycleClick(); $('cycle').blur(); };
+$('bBases').onclick = () => { for (let i = marks.length - 1; i >= 0; i--) if (marks[i].name === 'Base') marks.splice(i, 1); siteNote(); lv.dirty = true; };
+for (const e of document.querySelectorAll('[data-gamemode]')) e.onclick = async () => { if (!changeMode(e.dataset.gamemode)) return; syncButtons(); await loadMission(); await loadReference(true); liveButtons(); };
+for (const e of document.querySelectorAll('[data-sim]')) e.onchange = () => { const [a, b] = e.dataset.sim.split('.'); if (b) S.sim[a][b] = e.checked; else S.sim[a] = e.checked; save(); if (e.dataset.sim === 'all') loadShow(); if (/^(cycle|say|glow)/.test(e.dataset.sim)) { syncButtons(); soundNote(); if (e.dataset.sim === 'glow') glow(e.checked); } lv.dirty = true; };
 $('selMap').onchange = async e => { S.map = e.target.value; save(); await loadMission(); await loadReference(true); };
 $('bDetect').onclick = detectMap;
 $('kUpd').onchange = e => { S.updOn = e.target.checked; save(); $('updNote').textContent = ''; updateBox(); };
@@ -2405,8 +2862,8 @@ $('kOffline').onchange = e => { S.offline = e.target.checked; save(); syncButton
 $('bSwap').onclick = async () => {        // your own choice wins for the rest of the match; picking what was detected is "auto" again
   S.swapped = !S.swapped; side.manual = !side.team || S.swapped !== (side.team !== S.myTeam); save(); await loadMission();
 };
-$('bTeam').onclick = () => { S.myTeam = S.myTeam === 1 ? 2 : 1; save(); applySide(); };
-$('selEra').onchange = e => { S.era = e.target.value; save(); };
+$('bTeam').onclick = () => { side.team = sim() ? 0 : side.team; S.myTeam = S.myTeam === 1 ? 2 : 1; save(); applySide(); };
+$('selEra').onchange = e => { S.era = e.target.value; save(); loadShow(); lv.dirty = true; };
 $('rIcon').oninput = e => { S.icon = +e.target.value; $('vIcon').textContent = S.icon + '%'; save(); };
 for (const e of document.querySelectorAll('[data-sb]')) e.onchange = () => {
   const k = e.dataset.sb, ring = RINGS.find(r => r[0] === k); S.sb[k] = e.checked; zoomGoal = null;
@@ -2423,9 +2880,9 @@ $('selNear').onchange = e => { S.nearN = +e.target.value; save(); lv.dirty = tru
 $('selNearCol').onchange = e => { S.nearCol = e.target.value; save(); lv.dirty = true; };
 $('bFollow').onclick = () => { zoomGoal = null; letGo(); if (lv.back) { S.liveSpan = lv.back; lv.back = 0; } S.liveFollow = true; if (S.liveSpan >= mapSize()) S.liveSpan = Math.max(100000, ...RINGS.filter(r => S.sb[r[0]]).map(r => r[1] * 2150)); save(); liveButtons(); };
 $('bWhole').onclick = () => { zoomGoal = null; letGo(); lv.back = 0; S.liveFollow = false; S.liveSpan = mapSize() * 1.04; lv.cx = lv.cz = 0; save(); liveButtons(); };
-for (const [k, id] of [['lr', 'kLr'], ['sr', 'kSr'], ['ews', 'kEws'], ['aa', 'kAa'], ['aaRng', 'kAaRng'], ['fr', 'kFr'], ['veh', 'kVeh'], ['rng', 'kRng'], ['det', 'kDet'], ['lbl', 'kLbl'], ['me', 'kMe'], ['poi', 'kPoi'], ['focus', 'kFocus'], ['track', 'kTrack'], ['fuel', 'kFuel'], ['homeLine', 'kHome']]) $(id).onchange = e => { S.show[k] = e.target.checked; save(); syncButtons(); };
+for (const [k, id] of SHOW_BOXES) $(id).onchange = e => { S.show[k] = e.target.checked; save(); syncButtons(); };
 // test hook (used by the automated check)
-window.__wtam = { get M() { return M; }, turns, placeSites, standing, siteSpread, siteAt, sightLines, launchPoints, launchPoint, firstThreat, threats, best, firstSpaa, knownSpaa, plannedSpaa, flips, seenShips, lostShips, enemySams, seenAA, safe, get spots() { return spots; }, off, offId, offChanged, alarmLine, hunt, lv, alarm, offList, FLY, KH69, GB6A, air, ground, hills, jet, heatSpots, heat, newer, VERSION, pickSite, get planned() { return planned; }, bombPic,  glideFly, GLIDE, kh69Fly, kh69Time, shots, marks, track, fireShot, shotPlace, pickTarget, targets, showLang, S, nextTarget, cueZone, beep, zoneRows, focus, get T() { return T; }, get REF() { return REF; }, side, lv, game, flight, glideFly, GLIDE, realAirfield, zoneShown, fuel, off, siteOff, offList, lostPlaces, get vague() { return vague; }, heat, heatLine, heatSpots };
+window.__wtam = { fields, fieldPlaces, simOn, cycle, noteCycle, ruler, load, planeFind, chosenBases, loadShow, bases, baseLeft, fieldOf, fieldTier, changeMode, identifySim, useMap, get M() { return M; }, turns, placeSites, standing, siteSpread, siteAt, sightLines, launchPoints, launchPoint, firstThreat, threats, best, firstSpaa, knownSpaa, plannedSpaa, flips, seenShips, lostShips, enemySams, seenAA, safe, get spots() { return spots; }, off, offId, offChanged, alarmLine, hunt, lv, alarm, offList, FLY, KH69, GB6A, air, ground, hills, jet, heatSpots, heat, newer, VERSION, pickSite, get planned() { return planned; }, bombPic,  glideFly, GLIDE, kh69Fly, kh69Time, shots, marks, track, fireShot, shotPlace, pickTarget, targets, showLang, S, nextTarget, cueZone, beep, zoneRows, focus, get T() { return T; }, get REF() { return REF; }, side, lv, game, flight, glideFly, GLIDE, realAirfield, zoneShown, fuel, off, siteOff, offList, lostPlaces, get vague() { return vague; }, heat, heatLine, heatSpots };
 
 (async () => {
   if (!await needLang(S.lang)) S.lang = 'en';
@@ -2433,7 +2890,7 @@ window.__wtam = { get M() { return M; }, turns, placeSites, standing, siteSpread
   if (!HAS_SERVER) setNote('Open this page through serve.py (http://localhost:8766), not as a file.');
   await loadIndex(); await loadMission(); await loadReference();
   showLang(); liveButtons(); drawKeys();
-  pollGame(); watchGame(); pollFlight(); pollKills(); pollKey(); $('hello').hidden = !!S.hello; if (!S.hello) $('bStart').focus(); updateBox(); watchUpdates(); loadJets();
+  pollGame(); watchGame(); pollFlight(); pollCycle(); pollKills(); pollKey(); $('hello').hidden = !!S.hello; if (!S.hello) $('bStart').focus(); updateBox(); watchUpdates(); loadJets();
   requestAnimationFrame(loop);
 })();
 })();
