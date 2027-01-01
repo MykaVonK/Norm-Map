@@ -5,7 +5,8 @@
   "variant": "standard",
   "file": "data/archipelago_standard.json",
   "image": "maps/archipelago.webp",
-  "half": 131072
+  "half": 131072,
+  "mode": "ne"
  },
  {
   "id": "archipelago",
@@ -13,7 +14,8 @@
   "variant": "mirrored",
   "file": "data/archipelago_mirrored.json",
   "image": "maps/archipelago.webp",
-  "half": 131072
+  "half": 131072,
+  "mode": "ne"
  },
  {
   "id": "kamchatka",
@@ -21,7 +23,8 @@
   "variant": "standard",
   "file": "data/kamchatka_standard.json",
   "image": "maps/kamchatka.webp",
-  "half": 65536
+  "half": 65536,
+  "mode": "ne"
  },
  {
   "id": "kamchatka",
@@ -29,7 +32,8 @@
   "variant": "mirrored",
   "file": "data/kamchatka_mirrored.json",
   "image": "maps/kamchatka.webp",
-  "half": 65536
+  "half": 65536,
+  "mode": "ne"
  },
  {
   "id": "northern_islands",
@@ -37,7 +41,8 @@
   "variant": "standard",
   "file": "data/northern_islands_standard.json",
   "image": "maps/northern_islands.webp",
-  "half": 131072
+  "half": 131072,
+  "mode": "ne"
  },
  {
   "id": "northern_islands",
@@ -45,7 +50,8 @@
   "variant": "mirrored",
   "file": "data/northern_islands_mirrored.json",
   "image": "maps/northern_islands.webp",
-  "half": 131072
+  "half": 131072,
+  "mode": "ne"
  },
  {
   "id": "city",
@@ -53,7 +59,8 @@
   "variant": "standard",
   "file": "data/city_standard.json",
   "image": "maps/city.webp",
-  "half": 65536
+  "half": 65536,
+  "mode": "ne"
  },
  {
   "id": "city",
@@ -61,6 +68,250 @@
   "variant": "mirrored",
   "file": "data/city_mirrored.json",
   "image": "maps/city.webp",
+  "half": 65536,
+  "mode": "ne"
+ },
+ {
+  "id": "sim_afghan",
+  "label": "Afghanistan",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_afghan.json",
+  "image": "maps/sim_afghan.webp",
+  "half": 65536
+ },
+ {
+  "id": "sim_denmark",
+  "label": "Denmark",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_denmark.json",
+  "image": "maps/sim_denmark.webp",
+  "half": 65536
+ },
+ {
+  "id": "sim_canyon",
+  "label": "Rocky Canyon",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_canyon.json",
+  "image": "maps/sim_canyon.webp",
+  "half": 65536
+ },
+ {
+  "id": "sim_smolensk",
+  "label": "Smolensk",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_smolensk.json",
+  "image": "maps/sim_smolensk.webp",
+  "half": 65536
+ },
+ {
+  "id": "sim_vietnam",
+  "label": "Vietnam",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_vietnam.json",
+  "image": "maps/sim_vietnam.webp",
+  "half": 65536
+ },
+ {
+  "id": "sim_bulge",
+  "label": "Bulge",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_bulge.json",
+  "image": "maps/sim_bulge.webp",
+  "half": 32768
+ },
+ {
+  "id": "sim_dover",
+  "label": "Dover Strait",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_dover.json",
+  "image": "maps/sim_dover.webp",
+  "half": 65536
+ },
+ {
+  "id": "sim_sinai",
+  "label": "Sinai",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_sinai.json",
+  "image": "maps/sim_sinai.webp",
+  "half": 65536
+ },
+ {
+  "id": "sim_khalkhin",
+  "label": "Khalkhin Gol",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_khalkhin.json",
+  "image": "maps/sim_khalkhin.webp",
+  "half": 32768
+ },
+ {
+  "id": "sim_korsun",
+  "label": "Korsun",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_korsun.json",
+  "image": "maps/sim_korsun.webp",
+  "half": 32768
+ },
+ {
+  "id": "sim_kursk",
+  "label": "Kursk",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_kursk.json",
+  "image": "maps/sim_kursk.webp",
+  "half": 32768
+ },
+ {
+  "id": "sim_moresby",
+  "label": "Port Moresby",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_moresby.json",
+  "image": "maps/sim_moresby.webp",
+  "half": 32768
+ },
+ {
+  "id": "sim_ruhr",
+  "label": "Ruhr",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_ruhr.json",
+  "image": "maps/sim_ruhr.webp",
+  "half": 32768
+ },
+ {
+  "id": "sim_montmedy",
+  "label": "Maginot Line",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_montmedy.json",
+  "image": "maps/sim_montmedy.webp",
+  "half": 32768
+ },
+ {
+  "id": "sim_sicily",
+  "label": "Sicily",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_sicily.json",
+  "image": "maps/sim_sicily.webp",
+  "half": 32768
+ },
+ {
+  "id": "sim_spain",
+  "label": "Spain",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_spain.json",
+  "image": "maps/sim_spain.webp",
+  "half": 65536
+ },
+ {
+  "id": "sim_stalingrad",
+  "label": "Stalingrad",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_stalingrad.json",
+  "image": "maps/sim_stalingrad.webp",
+  "half": 32768
+ },
+ {
+  "id": "sim_stalingrad_w",
+  "label": "Winter Stalingrad",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_stalingrad_w.json",
+  "image": "maps/sim_stalingrad_w.webp",
+  "half": 32768
+ },
+ {
+  "id": "sim_tunisia",
+  "label": "Tunisia",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_tunisia.json",
+  "image": "maps/sim_tunisia.webp",
+  "half": 32768
+ },
+ {
+  "id": "sim_zhengzhou_late",
+  "label": "Zhengzhou (1946)",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_zhengzhou_late.json",
+  "image": "maps/sim_zhengzhou.webp",
+  "half": 32768
+ },
+ {
+  "id": "sim_zhengzhou",
+  "label": "Zhengzhou",
+  "variant": "standard",
+  "mode": "sim",
+  "file": "data/sim_zhengzhou.json",
+  "image": "maps/sim_zhengzhou.webp",
+  "half": 32768
+ },
+ {
+  "id": "test_denmark",
+  "label": "Western Europe",
+  "variant": "standard",
+  "mode": "test",
+  "file": "data/test_denmark.json",
+  "image": "maps/sim_denmark.webp",
+  "half": 65536
+ },
+ {
+  "id": "test_ladoga",
+  "label": "Eastern Europe. Winter",
+  "variant": "standard",
+  "mode": "test",
+  "file": "data/test_ladoga.json",
+  "image": "maps/test_ladoga.webp",
+  "half": 32768
+ },
+ {
+  "id": "test_tunisia",
+  "label": "Desert",
+  "variant": "standard",
+  "mode": "test",
+  "file": "data/test_tunisia.json",
+  "image": "maps/sim_tunisia.webp",
+  "half": 32768
+ },
+ {
+  "id": "test_afghan",
+  "label": "Mountains",
+  "variant": "standard",
+  "mode": "test",
+  "file": "data/test_afghan.json",
+  "image": "maps/sim_afghan.webp",
+  "half": 65536
+ },
+ {
+  "id": "test_bourbon",
+  "label": "Jungle",
+  "variant": "standard",
+  "mode": "test",
+  "file": "data/test_bourbon.json",
+  "image": "maps/test_bourbon.webp",
+  "half": 65536
+ },
+ {
+  "id": "test_golan",
+  "label": "Middle East. Mediterranean",
+  "variant": "standard",
+  "mode": "test",
+  "file": "data/test_golan.json",
+  "image": "maps/test_golan.webp",
   "half": 65536
  }
 ]
